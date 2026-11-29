@@ -164,6 +164,9 @@ export async function writeTrafficCsv(writer: { writeFile(data: string): Promise
             if (event === "db.statement" && Number.isFinite(duration) && duration >= 0) {
                 totals.durations.push(duration);
             }
+            // Timing records feed summaries, but are not separate application
+            // requests and add no useful detail to the exported call log.
+            if (event === "db.statement") continue;
         } else if (service === "tracker") {
             const totals = api.get(replica) ?? summary();
             api.set(replica, totals);

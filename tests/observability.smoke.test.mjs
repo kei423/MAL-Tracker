@@ -168,7 +168,7 @@ test("Grafana receives correlated, redacted traffic from all three replicas and 
     const csv = await exportResponse.text();
     assert.ok(csv.startsWith('"record_type"'));
     assert.ok(csv.includes('"db.query"'));
-    assert.ok(csv.includes('"db.statement"'));
+    assert.ok(!csv.includes('"db.statement"'));
     assert.ok(csv.includes('"db.table_request"'));
     for (const node of ["pg1", "pg2", "pg3"]) {
         assert.ok(csv.includes('"database","' + node + '","request_count"'));

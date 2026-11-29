@@ -284,7 +284,7 @@ test("traffic export writes filtered events and per-replica API/database metrics
         ] },
         { stream: { node: "pg1" }, values: [
             databaseEvent({ event: "db.table_request", operation: "SELECT", table: "users", purpose: "Read user records" }),
-            databaseEvent({ event: "db.statement", duration_ms: 1 }),
+            ...Array.from({ length: 8 }, () => databaseEvent({ event: "db.statement", duration_ms: 1 })),
             event({ event: "db.statement", duration_ms: 99999 }),
             event({ event: "db.error" }),
         ] },
@@ -313,12 +313,15 @@ test("traffic export writes filtered events and per-replica API/database metrics
     assert.ok(csv.split('\r\n')[0].endsWith(',"purpose"'));
     assert.equal((csv.match(/Read user records/g) ?? []).length, 2);
     const metrics = csv.split("\r\n").filter(line => line.startsWith('"metric"'));
-    assert.equal(csv.split("\r\n").filter(line => line.startsWith('"event"')).length, 17);
+    assert.equal(csv.split("\r\n").filter(line => line.startsWith('"event"')).length, 13);
+    assert.ok(!csv.includes('"db.statement"'), 'Timing records must not clutter the event table');
     assert.ok(metrics.some(line => line.includes('"api","tracker-1","request_count","2","calls"')));
     assert.ok(metrics.some(line => line.includes('"api","tracker-1","error_rate","50","percent"')));
     assert.ok(metrics.some(line => line.includes('"api","tracker-1","p50_latency","20","ms"')));
     assert.ok(metrics.some(line => line.includes('"api","tracker-1","p99_latency","29.8","ms"')));
     assert.ok(metrics.some(line => line.includes('"database","pg1","request_count","1","calls"')));
+    assert.ok(metrics.some(line => line.includes('"database","pg1","p50_latency","1","ms"')),
+        'Hidden timing records must still contribute to latency summaries');
     assert.ok(metrics.some(line => line.includes('"database","pg2","request_count","2","calls"')));
     assert.ok(metrics.some(line => line.includes('"database","pg2","error_rate","33.33","percent"')));
     assert.ok(metrics.some(line => line.includes('"database","pg2","p50_latency","3","ms"')));

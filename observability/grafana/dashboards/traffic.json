@@ -2255,7 +2255,7 @@
       "id": 124,
       "title": "PostgreSQL node events",
       "type": "logs",
-      "description": "Sanitized table request, duration, and error events from API and worker sessions on pg1, pg2, and pg3. Excludes health checks, infrastructure, and manual SQL; SQL text and error messages are omitted.",
+      "description": "Application table requests with purposes and database errors on pg1, pg2, and pg3. Timing-only records feed latency metrics but are hidden here and do not contribute to request counts.",
       "datasource": {
         "type": "loki",
         "uid": "tracker-loki"
@@ -2269,7 +2269,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{job=\"mal-tracker-postgres\",node=~\"pg[123]\"} | json | workload=\"application\" | event=~\"db.table_request|db.statement|db.error\" | line_format \"{{.node}} | {{.event}}{{if .table}} | {{.operation}} {{.table}}{{end}}{{if .purpose}} | {{.purpose}}{{end}}{{if .duration_ms}} | {{.duration_ms}} ms{{end}}\"",
+          "expr": "{job=\"mal-tracker-postgres\",node=~\"pg[123]\"} | json | workload=\"application\" | event=~\"db.table_request|db.error\" | line_format \"{{.node}} | {{.event}}{{if .table}} | {{.operation}} {{.table}}{{end}}{{if .purpose}} | {{.purpose}}{{end}}{{if .duration_ms}} | {{.duration_ms}} ms{{end}}\"",
           "legendFormat": "",
           "datasource": {
             "type": "loki",

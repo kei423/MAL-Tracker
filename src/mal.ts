@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from "pg";
 import { decryptToken, encryptToken } from "./token-crypto.js";
 import { importMalList, type ListSyncResult } from "./mal-list.js";
 import { MalError } from "./mal-error.js";
+import { logOutboundHttp } from "./traffic.js";
 export { MalError } from "./mal-error.js";
 
 const apiOrigin = "https://api.myanimelist.net";
@@ -18,7 +19,7 @@ interface Account { access_token: string; refresh_token: string; expires_at: Dat
 
 async function request(fetcher: Fetch, url: string, init: RequestInit): Promise<Response> {
     try {
-        return await fetcher(url, { ...init, signal: AbortSignal.timeout(15000), redirect: "error" });
+        return await logOutboundHttp(fetcher, url, { ...init, signal: AbortSignal.timeout(15000), redirect: "error" });
     } catch {
         throw new MalError("MAL request timed out or could not connect");
     }

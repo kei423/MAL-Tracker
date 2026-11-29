@@ -10,6 +10,18 @@ interface SyncJob {
     progress_version: number;
 }
 
+// Broker restart may leave a pending job marked as published even if its
+// message was lost with the broker's volume. Re-request every due, unfinished
+// job when a publisher reconnects. The consumer deduplicates durable messages.
+export async function requeueUnfinishedJobs(pool: Pool): Promise<number> {
+    const result = await pool.query(
+        `UPDATE sync_jobs SET published_at = NULL
+         WHERE state = 'pending' AND published_at IS NOT NULL
+           AND next_attempt_at <= now()`,
+    );
+    return result.rowCount ?? 0;
+}
+
 // A crash between publish and COMMIT can redeliver a job. The MAL worker must
 // deduplicate by syncJobId and reject stale progressVersion values.
 export async function publishNextJob(

@@ -1,0 +1,2316 @@
+{
+  "uid": "tracker-traffic",
+  "title": "API traffic",
+  "description": "Dedicated API metrics and per-node PostgreSQL table request counts, server errors, and latency.",
+  "tags": [
+    "mal-tracker",
+    "traffic"
+  ],
+  "schemaVersion": 39,
+  "version": 8,
+  "editable": false,
+  "timezone": "browser",
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timepicker": {},
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "health",
+        "label": "Health probes",
+        "type": "custom",
+        "query": "Hide : false,Include : .*",
+        "current": {
+          "text": "Hide",
+          "value": "false"
+        },
+        "options": [
+          {
+            "text": "Hide",
+            "value": "false",
+            "selected": true
+          },
+          {
+            "text": "Include",
+            "value": ".*",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "request_id",
+        "label": "Request ID",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "description": "Paste the X-Request-ID response header to correlate logs."
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 100,
+      "title": "Tracker 1 · requests",
+      "type": "stat",
+      "description": "HTTP requests received by this Tracker instance during the selected range.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | health_check=~\"$health\" | event=\"http.request\" [$__range])) or vector(0)",
+          "legendFormat": "Tracker 1 · requests",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 101,
+      "title": "Tracker 1 · error rate",
+      "type": "stat",
+      "description": "HTTP responses with status 400 or higher divided by completed responses.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | health_check=~\"$health\" | event=\"http.response\" | status >= 400 [$__range])) or vector(0)) / sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__range])))",
+          "legendFormat": "Tracker 1 · error rate",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 102,
+      "title": "Tracker 1 · p50 latency",
+      "type": "stat",
+      "description": "Median response duration, excluding health probes by default.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.50, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
+          "legendFormat": "Tracker 1 · p50 latency",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 103,
+      "title": "Tracker 1 · p99 latency",
+      "type": "stat",
+      "description": "99th percentile response duration, excluding health probes by default.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.99, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
+          "legendFormat": "Tracker 1 · p99 latency",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 104,
+      "title": "Tracker 2 · requests",
+      "type": "stat",
+      "description": "HTTP requests received by this Tracker instance during the selected range.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | health_check=~\"$health\" | event=\"http.request\" [$__range])) or vector(0)",
+          "legendFormat": "Tracker 2 · requests",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 105,
+      "title": "Tracker 2 · error rate",
+      "type": "stat",
+      "description": "HTTP responses with status 400 or higher divided by completed responses.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | health_check=~\"$health\" | event=\"http.response\" | status >= 400 [$__range])) or vector(0)) / sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__range])))",
+          "legendFormat": "Tracker 2 · error rate",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 106,
+      "title": "Tracker 2 · p50 latency",
+      "type": "stat",
+      "description": "Median response duration, excluding health probes by default.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.50, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
+          "legendFormat": "Tracker 2 · p50 latency",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 107,
+      "title": "Tracker 2 · p99 latency",
+      "type": "stat",
+      "description": "99th percentile response duration, excluding health probes by default.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.99, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
+          "legendFormat": "Tracker 2 · p99 latency",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 108,
+      "title": "Tracker 3 · requests",
+      "type": "stat",
+      "description": "HTTP requests received by this Tracker instance during the selected range.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | health_check=~\"$health\" | event=\"http.request\" [$__range])) or vector(0)",
+          "legendFormat": "Tracker 3 · requests",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 109,
+      "title": "Tracker 3 · error rate",
+      "type": "stat",
+      "description": "HTTP responses with status 400 or higher divided by completed responses.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | health_check=~\"$health\" | event=\"http.response\" | status >= 400 [$__range])) or vector(0)) / sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__range])))",
+          "legendFormat": "Tracker 3 · error rate",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 110,
+      "title": "Tracker 3 · p50 latency",
+      "type": "stat",
+      "description": "Median response duration, excluding health probes by default.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.50, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
+          "legendFormat": "Tracker 3 · p50 latency",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 111,
+      "title": "Tracker 3 · p99 latency",
+      "type": "stat",
+      "description": "99th percentile response duration, excluding health probes by default.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.99, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
+          "legendFormat": "Tracker 3 · p99 latency",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 112,
+      "title": "PostgreSQL pg1 · table requests",
+      "type": "stat",
+      "description": "One application SQL statement targeting a table in db/init.sql counts once. Includes reads and writes from API and host workers; excludes health checks and Patroni traffic.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg1\"} | json | event=\"db.table_request\" [$__range])) or vector(0)))",
+          "legendFormat": "PostgreSQL pg1 · table requests",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 113,
+      "title": "PostgreSQL pg1 · error rate",
+      "type": "stat",
+      "description": "Server ERROR log events divided by all PostgreSQL duration and error log events on this node. This metric still covers internal PostgreSQL activity.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 12,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg1\"} | json | event=\"db.error\" [$__range])) or vector(0)) / ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg1\"} | json | event=\"db.statement\" [$__range])) or vector(0)) + (sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg1\"} | json | event=\"db.error\" [$__range])) or vector(0))))",
+          "legendFormat": "PostgreSQL pg1 · error rate",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 114,
+      "title": "PostgreSQL pg1 · p50 latency",
+      "type": "stat",
+      "description": "Server duration log events on this node, including Patroni and health checks; not limited to application table requests.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.50, {job=\"mal-tracker-postgres\",node=\"pg1\"} | json | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
+          "legendFormat": "PostgreSQL pg1 · p50 latency",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 115,
+      "title": "PostgreSQL pg1 · p99 latency",
+      "type": "stat",
+      "description": "Server duration log events on this node, including Patroni and health checks; not limited to application table requests.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 12,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.99, {job=\"mal-tracker-postgres\",node=\"pg1\"} | json | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
+          "legendFormat": "PostgreSQL pg1 · p99 latency",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 116,
+      "title": "PostgreSQL pg2 · table requests",
+      "type": "stat",
+      "description": "One application SQL statement targeting a table in db/init.sql counts once. Includes reads and writes from API and host workers; excludes health checks and Patroni traffic.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg2\"} | json | event=\"db.table_request\" [$__range])) or vector(0)))",
+          "legendFormat": "PostgreSQL pg2 · table requests",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 117,
+      "title": "PostgreSQL pg2 · error rate",
+      "type": "stat",
+      "description": "Server ERROR log events divided by all PostgreSQL duration and error log events on this node. This metric still covers internal PostgreSQL activity.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 16,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg2\"} | json | event=\"db.error\" [$__range])) or vector(0)) / ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg2\"} | json | event=\"db.statement\" [$__range])) or vector(0)) + (sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg2\"} | json | event=\"db.error\" [$__range])) or vector(0))))",
+          "legendFormat": "PostgreSQL pg2 · error rate",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 118,
+      "title": "PostgreSQL pg2 · p50 latency",
+      "type": "stat",
+      "description": "Server duration log events on this node, including Patroni and health checks; not limited to application table requests.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.50, {job=\"mal-tracker-postgres\",node=\"pg2\"} | json | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
+          "legendFormat": "PostgreSQL pg2 · p50 latency",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 119,
+      "title": "PostgreSQL pg2 · p99 latency",
+      "type": "stat",
+      "description": "Server duration log events on this node, including Patroni and health checks; not limited to application table requests.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 16,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.99, {job=\"mal-tracker-postgres\",node=\"pg2\"} | json | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
+          "legendFormat": "PostgreSQL pg2 · p99 latency",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 120,
+      "title": "PostgreSQL pg3 · table requests",
+      "type": "stat",
+      "description": "One application SQL statement targeting a table in db/init.sql counts once. Includes reads and writes from API and host workers; excludes health checks and Patroni traffic.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg3\"} | json | event=\"db.table_request\" [$__range])) or vector(0)))",
+          "legendFormat": "PostgreSQL pg3 · table requests",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 121,
+      "title": "PostgreSQL pg3 · error rate",
+      "type": "stat",
+      "description": "Server ERROR log events divided by all PostgreSQL duration and error log events on this node. This metric still covers internal PostgreSQL activity.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 20,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg3\"} | json | event=\"db.error\" [$__range])) or vector(0)) / ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg3\"} | json | event=\"db.statement\" [$__range])) or vector(0)) + (sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg3\"} | json | event=\"db.error\" [$__range])) or vector(0))))",
+          "legendFormat": "PostgreSQL pg3 · error rate",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 122,
+      "title": "PostgreSQL pg3 · p50 latency",
+      "type": "stat",
+      "description": "Server duration log events on this node, including Patroni and health checks; not limited to application table requests.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.50, {job=\"mal-tracker-postgres\",node=\"pg3\"} | json | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
+          "legendFormat": "PostgreSQL pg3 · p50 latency",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 123,
+      "title": "PostgreSQL pg3 · p99 latency",
+      "type": "stat",
+      "description": "Server duration log events on this node, including Patroni and health checks; not limited to application table requests.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 20,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.99, {job=\"mal-tracker-postgres\",node=\"pg3\"} | json | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
+          "legendFormat": "PostgreSQL pg3 · p99 latency",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 28,
+      "title": "Export selected time range",
+      "type": "text",
+      "description": "Download structured API, proxy, and PostgreSQL node events plus per-instance summary metrics for the selected range.",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "html",
+        "content": "<a href=\"http://localhost:3000/api/traffic/export.csv?from=${__from}&to=${__to}&replica=.*&health=${health:percentencode}&request_id=${request_id:percentencode}\" role=\"button\" style=\"display:inline-block;padding:10px 16px;background:#5794f2;color:#fff;border-radius:4px;text-decoration:none;font-weight:600\">Download CSV log table</a><p>Uses the selected time range, all Tracker and PostgreSQL replicas, the health-probe setting, and the API request ID filter. Includes event rows and summary rows.</p>"
+      }
+    },
+    {
+      "id": 1,
+      "title": "Incoming requests",
+      "type": "stat",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.request\" [$__range]))",
+          "legendFormat": "Incoming",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Completed responses",
+      "type": "stat",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 27,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__range]))",
+          "legendFormat": "Responses",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 3,
+      "title": "HTTP errors / aborted",
+      "type": "stat",
+      "description": "Includes 4xx, 5xx and aborted connections recorded as 499.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" | status >= 400 [$__range]))",
+          "legendFormat": "Errors",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Name checks",
+      "type": "stat",
+      "description": "Extension anime title and ID lookups sent directly to MAL from API replicas.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 27,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | event=\"http.client\" | activity=\"name_check\" [$__range]))",
+          "legendFormat": "Name checks",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 13,
+      "title": "RabbitMQ publish attempts",
+      "type": "stat",
+      "description": "Immediate API publish attempts; the host publisher is outside Docker log collection.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | event=\"amqp.publish\" [$__range]))",
+          "legendFormat": "RabbitMQ publish attempts",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 14,
+      "title": "Database queries",
+      "type": "stat",
+      "description": "API SQL statements, including transaction commands; health probes follow the dashboard filter.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 31,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"db.query\" [$__range]))",
+          "legendFormat": "Database queries",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 15,
+      "title": "Database errors",
+      "type": "stat",
+      "description": "Failed API SQL statements by selected replicas.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 31,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"db.query\" | outcome=\"error\" [$__range]))",
+          "legendFormat": "Database errors",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Traffic by replica",
+      "type": "timeseries",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (replica) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.request\" [$__interval]))",
+          "legendFormat": "{{replica}} incoming",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (replica) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__interval]))",
+          "legendFormat": "{{replica}} responses",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Response latency · p50 / p95 / p99",
+      "type": "timeseries",
+      "description": "Response time percentiles in milliseconds, grouped by API replica; health probes follow the dashboard filter.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.50, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__interval]) by (replica)",
+          "legendFormat": "{{replica}} p50",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        },
+        {
+          "refId": "B",
+          "expr": "quantile_over_time(0.95, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__interval]) by (replica)",
+          "legendFormat": "{{replica}} p95",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        },
+        {
+          "refId": "C",
+          "expr": "quantile_over_time(0.99, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__interval]) by (replica)",
+          "legendFormat": "{{replica}} p99",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Response status codes",
+      "type": "timeseries",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (status) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__interval]))",
+          "legendFormat": "HTTP {{status}}",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Response payload per replica",
+      "type": "timeseries",
+      "description": "Content-Length when available; excludes headers and TLS/TCP overhead. Chunked responses have no measured size.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 43,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (replica) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap response_bytes | __error__=\"\" [$__interval]))",
+          "legendFormat": "{{replica}}",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Name checks by replica",
+      "type": "timeseries",
+      "description": "Direct MAL anime title and ID lookups, grouped by API replica and outcome.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 43,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (replica, outcome) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | event=\"http.client\" | activity=\"name_check\" [$__interval]))",
+          "legendFormat": "{{replica}} · {{outcome}}",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "RabbitMQ publishes by replica",
+      "type": "timeseries",
+      "description": "Immediate API publish outcomes. The host publisher is not collected.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (replica, outcome) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | event=\"amqp.publish\" [$__interval]))",
+          "legendFormat": "{{replica}} · {{outcome}}",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "title": "API database calls by tracker replica",
+      "type": "timeseries",
+      "description": "Client-side SQL calls grouped by the Tracker replica that issued them. PostgreSQL server metrics above use pg1, pg2, and pg3.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 51,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (replica, outcome) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"db.query\" [$__interval]))",
+          "legendFormat": "{{replica}} · {{outcome}}",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "API request timeline",
+      "type": "logs",
+      "description": "Filter by X-Request-ID to follow requests, database queries, name checks, RabbitMQ publishes, and responses.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 59,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | request_id=~\".*${request_id:regex}.*\" | line_format \"{{.event}} | {{.method}} {{.path}}{{if .status}} | status={{.status}}{{end}}{{if .duration_ms}} | {{.duration_ms}} ms{{end}} | request={{.request_id}} | {{.instance}}\"",
+          "legendFormat": "",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none"
+      }
+    },
+    {
+      "id": 11,
+      "title": "Name check log",
+      "type": "logs",
+      "description": "Direct MAL title and anime ID lookups from API replicas.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 71,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | event=\"http.client\" | activity=\"name_check\" | request_id=~\".*${request_id:regex}.*\" | line_format \"{{.replica}} | {{.method}} {{.target}}{{.path}} | {{.outcome}}{{if .status}} | status={{.status}}{{end}} | {{.duration_ms}} ms | request={{.request_id}}\"",
+          "legendFormat": "",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none"
+      }
+    },
+    {
+      "id": 18,
+      "title": "RabbitMQ publish log",
+      "type": "logs",
+      "description": "Immediate API publish outcomes.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 71,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | event=\"amqp.publish\" | request_id=~\".*${request_id:regex}.*\" | line_format \"{{.replica}} | job={{.job_id}} | {{.outcome}} | {{.duration_ms}} ms | request={{.request_id}}\"",
+          "legendFormat": "",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none"
+      }
+    },
+    {
+      "id": 19,
+      "title": "Database query log",
+      "type": "logs",
+      "description": "Operation, table, rows, duration, and outcome per API replica. SQL text and values are omitted.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 81,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"db.query\" | request_id=~\".*${request_id:regex}.*\" | line_format \"{{.replica}} | {{.operation}} {{.table}} | {{.outcome}} | rows={{.row_count}} | {{.duration_ms}} ms | request={{.request_id}}\"",
+          "legendFormat": "",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none"
+      }
+    },
+    {
+      "id": 12,
+      "title": "Load balancer log",
+      "type": "logs",
+      "description": "Includes proxy errors that occur before an API instance handles a request.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 91,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"mal-tracker\",service=\"load-balancer\"} | json | __error__=\"\" | path!=\"/api/db/health\" | request_id=~\".*${request_id:regex}.*\" | line_format \"{{.method}} {{.path}} | status={{.status}} | {{.duration_ms}} ms | {{.upstream}} | request={{.request_id}}\"",
+          "legendFormat": "",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none"
+      }
+    },
+    {
+      "id": 124,
+      "title": "PostgreSQL node events",
+      "type": "logs",
+      "description": "Sanitized table request, duration, and error records from pg1, pg2, and pg3. SQL text and error messages are not sent to Loki.",
+      "datasource": {
+        "type": "loki",
+        "uid": "tracker-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 99,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"mal-tracker-postgres\",node=~\"pg[123]\"} | json | event=~\"db.table_request|db.statement|db.error\" | line_format \"{{.node}} | {{.event}}{{if .table}} | {{.operation}} {{.table}}{{end}}{{if .duration_ms}} | {{.duration_ms}} ms{{end}}\"",
+          "legendFormat": "",
+          "datasource": {
+            "type": "loki",
+            "uid": "tracker-loki"
+          },
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none"
+      }
+    }
+  ],
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": true,
+      "title": "Download CSV log table",
+      "tooltip": "Export events and per-replica metrics for the selected time range",
+      "type": "link",
+      "url": "http://localhost:3000/api/traffic/export.csv?from=${__from}&to=${__to}&replica=.*&health=${health:percentencode}&request_id=${request_id:percentencode}"
+    }
+  ]
+}

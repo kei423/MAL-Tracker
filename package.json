@@ -16,7 +16,10 @@
     "sync:start": "node dist/sync-worker.js",
     "test:sync": "npm run build && node --test tests/mal-sync.integration.test.mjs tests/mal-list.integration.test.mjs",
     "test:extension": "npm run build && node --test tests/extension.integration.test.mjs",
-    "test:extension:browser": "node tests/extension.browser-smoke.mjs"
+    "test:extension:browser": "node tests/extension.browser-smoke.mjs",
+    "test:load-balancer": "node --test tests/load-balancer.smoke.test.mjs",
+    "test:logging": "npm run build && node --test tests/traffic.test.mjs",
+    "test:observability": "node --test tests/observability.smoke.test.mjs"
   },
   "keywords": [],
   "author": "",

@@ -7,11 +7,12 @@ export const listSyncPollIntervalMs = 10_000;
 
 export async function syncDueLists(pool: Pool, mal = new MalClient(), signal?: AbortSignal) {
     const accounts = await pool.query<{ user_id: string }>(
-        `SELECT user_id FROM mal_accounts WHERE NOT reauth_required AND list_sync_next_attempt_at <= now()
+        `SELECT user_id FROM mal_accounts a WHERE NOT reauth_required AND list_sync_next_attempt_at <= now()
+           AND NOT EXISTS (SELECT 1 FROM sync_jobs j WHERE j.user_id = a.user_id AND j.state = 'pending')
          ORDER BY list_sync_next_attempt_at LIMIT 10`);
     for (const { user_id: userId } of accounts.rows) {
         if (signal?.aborted) return;
-        const result = await importMalList(pool, userId, mal);
+        const result = await importMalList(pool, userId, mal, { deferPendingJobs: true });
         console.log(`MAL list for user ${userId}: ${result.state} (${result.imported} entries)${result.error ? `: ${result.error}` : ""}`);
     }
 }

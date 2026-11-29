@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { pool } from "./db.js";
-import { publishNextJob } from "./outbox.js";
+import { publishNextJob, requeueUnfinishedJobs } from "./outbox.js";
 import { openRabbitMQ, syncQueue } from "./rabbitmq.js";
 
 const pollIntervalMs = 10_000;
@@ -20,6 +20,8 @@ async function main() {
             let disconnected = false;
             broker.connection.once("close", () => { disconnected = true; });
             broker.channel.once("close", () => { disconnected = true; });
+            const replayCount = await requeueUnfinishedJobs(pool);
+            if (replayCount) console.log(`Re-requesting ${replayCount} unfinished MAL sync jobs after RabbitMQ connected`);
             console.log(`Checking for pending MAL updates every ${pollIntervalMs / 1000} seconds; publishing to ${syncQueue}`);
             while (!shutdown.signal.aborted) {
                 if (disconnected) throw new Error("RabbitMQ disconnected");

@@ -18,7 +18,8 @@ export function listSyncIntervalSeconds(): number {
     return seconds;
 }
 
-export async function importMalList(pool: Pool, userId: string, mal: MalClient): Promise<ListSyncResult> {
+export async function importMalList(pool: Pool, userId: string, mal: MalClient,
+    options: { deferPendingJobs?: boolean } = {}): Promise<ListSyncResult> {
     const interval = listSyncIntervalSeconds();
     const client = await pool.connect();
     const lease = `mal-list:${userId}`;
@@ -40,6 +41,16 @@ export async function importMalList(pool: Pool, userId: string, mal: MalClient):
 
         await client.query("BEGIN");
         await lockUser(client, userId);
+        // Keep local edits until their outgoing jobs finish. Otherwise the
+        // ten-second import can supersede work created during a broker outage.
+        if (options.deferPendingJobs) {
+            const unfinished = await client.query(
+                "SELECT 1 FROM sync_jobs WHERE user_id = $1 AND state = 'pending' LIMIT 1", [userId]);
+            if (unfinished.rowCount) {
+                await client.query("ROLLBACK");
+                return { state: "pending", imported: 0, error: "Waiting for outgoing MAL updates" };
+            }
+        }
         // MAL is authoritative at import time. Cancel unsent/retryable local
         // jobs atomically with replacement so queued deliveries cannot undo it.
         await client.query(

@@ -1,0 +1,49 @@
+scope: tracker
+namespace: /service/
+restapi:
+  listen: 0.0.0.0:8008
+etcd3:
+  hosts: etcd-1:2379,etcd-2:2379,etcd-3:2379
+bootstrap:
+  dcs:
+    ttl: 20
+    loop_wait: 5
+    retry_timeout: 5
+    primary_start_timeout: 0
+    synchronous_mode: true
+    synchronous_mode_strict: true
+    synchronous_node_count: 1
+    postgresql:
+      use_pg_rewind: true
+      use_slots: true
+      parameters:
+        wal_log_hints: 'on'
+        # Durations without SQL text; Alloy forwards only sanitized counters.
+        log_duration: 'on'
+        log_min_error_statement: PANIC
+        log_error_verbosity: TERSE
+        log_parameter_max_length_on_error: 0
+        log_line_prefix: 'PGLOG pid=%p sqlstate=%e'
+        max_wal_senders: 10
+        max_replication_slots: 10
+        wal_keep_size: 256MB
+        max_slot_wal_keep_size: 1GB
+  initdb:
+    - encoding: UTF8
+    - data-checksums
+  post_init: /usr/local/bin/tracker-post-init
+postgresql:
+  listen: 0.0.0.0:5432
+  data_dir: /var/lib/postgresql/data
+  pgpass: /tmp/patroni.pgpass
+  basebackup:
+    checkpoint: fast
+  authentication:
+    superuser:
+      username: tracker
+    replication:
+      username: tracker
+  pg_hba:
+    - local all all trust
+    - host replication tracker 0.0.0.0/0 scram-sha-256
+    - host all all 0.0.0.0/0 scram-sha-256

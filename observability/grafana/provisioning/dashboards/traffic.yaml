@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: Tracker traffic
+    folder: MAL Tracker
+    type: file
+    disableDeletion: true
+    editable: false
+    updateIntervalSeconds: 10
+    options:
+      path: /var/lib/grafana/dashboards

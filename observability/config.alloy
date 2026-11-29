@@ -1,0 +1,125 @@
+discovery.docker "traffic" {
+  host = "unix:///var/run/docker.sock"
+  refresh_interval = "5s"
+  filter {
+    name = "label"
+    values = ["com.mal-tracker.logs=true", "com.docker.compose.project=" + sys.env("COMPOSE_PROJECT_NAME")]
+  }
+}
+
+discovery.relabel "traffic" {
+  targets = discovery.docker.traffic.targets
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex = "/(.*)"
+    target_label = "replica"
+  }
+  rule {
+    target_label = "job"
+    replacement = "mal-tracker"
+  }
+}
+
+loki.source.docker "traffic" {
+  host = "unix:///var/run/docker.sock"
+  targets = discovery.relabel.traffic.output
+  refresh_interval = "5s"
+  forward_to = [loki.write.local.receiver]
+}
+
+// PostgreSQL writes durations without SQL text. Only numeric durations and
+// error counts are forwarded to Loki; raw database log lines stay in Docker.
+discovery.docker "postgres" {
+  host = "unix:///var/run/docker.sock"
+  refresh_interval = "5s"
+  filter {
+    name = "label"
+    values = ["com.docker.compose.project=" + sys.env("COMPOSE_PROJECT_NAME")]
+  }
+}
+
+discovery.relabel "postgres" {
+  targets = discovery.docker.postgres.targets
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex = "pg[123]"
+    action = "keep"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label = "node"
+  }
+  rule {
+    target_label = "job"
+    replacement = "mal-tracker-postgres"
+  }
+}
+
+loki.source.docker "postgres" {
+  host = "unix:///var/run/docker.sock"
+  targets = discovery.relabel.postgres.output
+  refresh_interval = "5s"
+  forward_to = [loki.process.pg_durations.receiver, loki.process.pg_errors.receiver, loki.process.pg_table_requests.receiver]
+}
+
+loki.process "pg_table_requests" {
+  stage.match {
+    selector = "{job=\"mal-tracker-postgres\"} !~ \"^PGLOG pid=[0-9]+ sqlstate=[0-9A-Z]{5}LOG:  MAL_TABLE_REQUEST operation=(SELECT|INSERT|UPDATE|DELETE|TRUNCATE|MERGE|CREATE|ALTER) table=(users|anime|progress|sync_jobs|mal_accounts|transactions|mal_list_entries)$\""
+    action = "drop"
+  }
+  stage.regex {
+    expression = "MAL_TABLE_REQUEST operation=(?P<operation>SELECT|INSERT|UPDATE|DELETE|TRUNCATE|MERGE|CREATE|ALTER) table=(?P<table>users|anime|progress|sync_jobs|mal_accounts|transactions|mal_list_entries)$"
+  }
+  stage.template {
+    source = "safe_line"
+    template = "{\"event\":\"db.table_request\",\"operation\":\"{{ .operation }}\",\"table\":\"{{ .table }}\"}"
+  }
+  stage.output {
+    source = "safe_line"
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.process "pg_durations" {
+  stage.match {
+    selector = "{job=\"mal-tracker-postgres\"} !~ \"^PGLOG pid=[0-9]+ sqlstate=[0-9A-Z]{5}LOG:  duration: [0-9]+([.][0-9]+)? ms\""
+    action = "drop"
+  }
+  stage.regex {
+    expression = "duration: (?P<duration_ms>[0-9]+(\\.[0-9]+)?) ms"
+  }
+  stage.template {
+    source = "safe_line"
+    template = "{\"event\":\"db.statement\",\"duration_ms\":{{ .duration_ms }}}"
+  }
+  stage.output {
+    source = "safe_line"
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.process "pg_errors" {
+  stage.match {
+    selector = "{job=\"mal-tracker-postgres\"} !~ \"^PGLOG pid=[0-9]+ sqlstate=[0-9A-Z]{5}ERROR:\""
+    action = "drop"
+  }
+  stage.template {
+    source = "safe_line"
+    template = "{\"event\":\"db.error\"}"
+  }
+  stage.output {
+    source = "safe_line"
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+// Request IDs and paths stay in log JSON, avoiding a label for every request.
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

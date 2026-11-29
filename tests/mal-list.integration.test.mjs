@@ -362,7 +362,7 @@ test("MAL list imports (all MAL responses simulated)", { timeout: 30000 }, async
             assert.equal(tokenVersion, 1);
         });
 
-        await scenario("the worker loop applies manual MAL changes to progress without an API request or outbound write", async () => {
+        await scenario("the worker defers list imports until unfinished outgoing jobs are resolved", async () => {
             pages = [{ data: [entry(1, 8), entry(2, 3)], paging: {} }];
             await connect();
             const pending = await edit(1, 9);
@@ -378,6 +378,16 @@ test("MAL list imports (all MAL responses simulated)", { timeout: 30000 }, async
             const shutdown = new AbortController();
             const worker = runListSyncLoop(db, shutdown.signal, mal);
             try {
+                // A queued local edit survives the periodic MAL import pass.
+                await delay(100);
+                assert.equal((await progress())[0].episode, 9);
+                assert.equal((await db.query("SELECT state FROM sync_jobs WHERE id = $1", [pending])).rows[0].state, "pending");
+                assert.equal(listCalls, 1);
+
+                // Once the outgoing job is resolved, the next scheduler pass
+                // may apply the latest authoritative remote snapshot.
+                await db.query("UPDATE sync_jobs SET state = 'superseded' WHERE id = $1", [pending]);
+                await syncDueLists(db, mal);
                 const deadline = Date.now() + 5000;
                 while (true) {
                     const current = await progress();

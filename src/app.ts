@@ -1,16 +1,22 @@
 import express from "express";
+import type { ErrorRequestHandler } from "express";
 import cors from "cors";
 import type { Pool } from "pg";
 import { createProgressRouter } from "./progress.js";
 import { connectMalAccount, MalClient, MalError, type Fetch } from "./mal.js";
 import { importMalList } from "./mal-list.js";
 import { createExtensionRouter } from "./extension.js";
+import { trafficLogging } from "./traffic.js";
+import { createTrafficExportHandler } from "./traffic-export.js";
 
 export function createApp(pool: Pool, mal = new MalClient(), fetcher: Fetch = fetch,
     options: { publishJob?: (jobId: string) => Promise<boolean> } = {}) {
     const app = express();
-    app.use(cors({ origin: "http://localhost:8080", methods: ["GET", "POST"], allowedHeaders: ["Content-Type"] }));
+    app.use(trafficLogging);
+    app.use(cors({ origin: "http://localhost:8080", methods: ["GET", "POST"],
+        allowedHeaders: ["Content-Type", "X-Request-ID"], exposedHeaders: ["X-Request-ID", "X-Tracker-Instance"] }));
     app.use(express.json());
+    app.get("/api/traffic/export.csv", createTrafficExportHandler());
     app.use("/api", createProgressRouter(pool));
     app.use("/api/extension", createExtensionRouter(pool, mal, options.publishJob));
     app.post("/api/users", async (req, res) => {
@@ -92,5 +98,13 @@ export function createApp(pool: Pool, mal = new MalClient(), fetcher: Fetch = fe
                 listSync: account.rows[0] });
         } catch { res.status(503).json({ error: "Database unavailable" }); }
     });
+    // Express's default error logger may include fragments of malformed JSON bodies.
+    const safeErrorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+        if (res.headersSent) { res.destroy(); return; }
+        const status = Number(error?.status);
+        const clientError = Number.isInteger(status) && status >= 400 && status < 500;
+        res.status(clientError ? status : 500).json({ error: clientError ? "Invalid request" : "Internal server error" });
+    };
+    app.use(safeErrorHandler);
     return app;
 }

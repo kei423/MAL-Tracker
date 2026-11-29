@@ -5,7 +5,7 @@ import { test } from "node:test";
 import express from "express";
 import { Pool } from "pg";
 import { openRabbitMQ } from "../dist/rabbitmq.js";
-import { publishNextJob } from "../dist/outbox.js";
+import { publishNextJob, requeueUnfinishedJobs } from "../dist/outbox.js";
 
 test("RabbitMQ delivers progress jobs and preserves jobs after failures", { timeout: 30000 }, async (t) => {
     const suffix = randomUUID().replaceAll("-", "");
@@ -133,6 +133,26 @@ test("RabbitMQ delivers progress jobs and preserves jobs after failures", { time
                 await otherBroker.close();
             }
         });
+        await t.test("reconnection re-requests unfinished jobs even when previously marked published", async () => {
+            const response = await postProgress(6);
+            const id = response.body.syncJobId;
+            await isolated.query("UPDATE sync_jobs SET published_at = now() WHERE id = $1", [id]);
+            assert.equal(await publishNextJob(isolated, broker.publish), null);
+            assert.ok((await job(id)).published_at);
+            assert.ok(await requeueUnfinishedJobs(isolated) >= 1);
+            assert.equal((await job(id)).published_at, null);
+            const republished = [];
+            for (let next; (next = await publishNextJob(isolated, broker.publish));) republished.push(next);
+            assert.ok(republished.includes(id));
+            assert.ok(republished.includes(firstJob), "Other unfinished jobs should be re-requested too");
+            const messages = [];
+            for (let message; (message = await broker.channel.get(queue));) {
+                messages.push(JSON.parse(message.content.toString()).syncJobId);
+                broker.channel.ack(message);
+            }
+            assert.ok(messages.includes(id));
+        });
+
     } finally {
         if (originalOptions === undefined) delete process.env.PGOPTIONS;
         else process.env.PGOPTIONS = originalOptions;

@@ -222,7 +222,7 @@ test("extension -> Tracker API -> RabbitMQ -> MAL (simulated MAL only)", { timeo
       ]);
     });
 
-    await scenario("unknown episode counts stay watching and can later upgrade the same episode to completed", async () => {
+    await scenario("a saved episode is not submitted again when its total episode count becomes known", async () => {
       searchNodes = [{ ...anime, num_episodes: 0, alternative_titles: { en: "Streaming Show" } }];
       await authorize(); await observe("Episode 12");
       assert.equal(storage.data.trackerMappings["1001:streaming show"].numEpisodes, 0);
@@ -232,15 +232,14 @@ test("extension -> Tracker API -> RabbitMQ -> MAL (simulated MAL only)", { timeo
 
       searchNodes = [{ ...anime, alternative_titles: { en: "Streaming Show" } }];
       await popup("TRACKER_RETRY");
-      await until(async () => (await db.query("SELECT count(*) FROM sync_jobs WHERE state = 'synced'")).rows[0].count === "2");
+      assert.equal(await countJobs(), 1);
       assert.deepEqual((await db.query("SELECT episode, watch_status FROM transactions ORDER BY id")).rows, [
         { episode: 12, watch_status: "watching" },
-        { episode: 12, watch_status: "completed" },
       ]);
-      assert.equal((await db.query("SELECT watch_status FROM progress")).rows[0].watch_status, "completed");
+      assert.equal((await db.query("SELECT watch_status FROM progress")).rows[0].watch_status, "watching");
       await observe("Episode 12"); await observe("Episode 12");
-      assert.equal(await countJobs(), 2);
-      assert.equal(malWrites, 2);
+      assert.equal(await countJobs(), 1);
+      assert.equal(malWrites, 1);
     });
 
     await scenario("completion replaces an unsent watching update after the episode count becomes known", async () => {

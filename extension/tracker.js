@@ -291,11 +291,11 @@ export class TrackerBridge {
     }
     const watchStatus = binding.numEpisodes > 0 && episode === binding.numEpisodes ? "completed" : "watching";
     const episodeKey = `${settings.malUserId}:${binding.malAnimeId}:${episode}`;
-    // Completion can upgrade an episode already sent as watching, including
-    // updates saved by older extension versions or before MAL knew the total.
+    // A successful save finishes this episode regardless of watch status.
+    // Keep both key formats compatible with previously saved extension data.
     const completedKey = `${episodeKey}:completed`;
     const key = watchStatus === "completed" ? completedKey : episodeKey;
-    if (sent[completedKey] || outbox[completedKey] || sent[key] || outbox[key]) return;
+    if (sent[episodeKey] || sent[completedKey] || outbox[completedKey] || outbox[key]) return;
     if (watchStatus === "completed") delete outbox[episodeKey];
     outbox[key] = {
       userId: Number(settings.userId), malUserId: settings.malUserId,

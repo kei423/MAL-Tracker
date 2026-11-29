@@ -11,7 +11,7 @@ export interface ListSyncResult {
 }
 
 export function listSyncIntervalSeconds(): number {
-    const seconds = Number(process.env.MAL_LIST_SYNC_INTERVAL_SECONDS ?? 3600);
+    const seconds = Number(process.env.MAL_LIST_SYNC_INTERVAL_SECONDS ?? 10);
     if (!Number.isInteger(seconds) || seconds < 10 || seconds > 86400) {
         throw new Error("MAL_LIST_SYNC_INTERVAL_SECONDS must be an integer between 10 and 86400");
     }

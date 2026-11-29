@@ -63,7 +63,7 @@ test("Grafana receives correlated, redacted traffic from all three replicas and 
     const dbRequests = new Map();
     for (let index = 0; index < 6; index++) {
         const requestId = prefix + "-db-" + index;
-        const response = await fetch("http://127.0.0.1:3000/api/db/health", {
+        const response = await fetch("http://127.0.0.1:3000/api/sync/jobs?userId=1", {
             headers: { "X-Request-ID": requestId },
         });
         assert.equal(response.status, 200);
@@ -75,6 +75,12 @@ test("Grafana receives correlated, redacted traffic from all three replicas and 
     });
     assert.equal(tableResponse.status, 200);
     await tableResponse.text();
+    const probeId = prefix + "-health-probe";
+    const probe = await fetch("http://127.0.0.1:3000/api/db/health", {
+        headers: { "X-Request-ID": probeId },
+    });
+    assert.equal(probe.status, 200);
+    await probe.text();
     assert.equal(new Set(requests.values()).size, 3, "Traffic must reach three API instances");
     const query = `{job="mal-tracker"} |= "${prefix}"`;
     let records = [];
@@ -112,20 +118,23 @@ test("Grafana receives correlated, redacted traffic from all three replicas and 
         assert.equal(query?.instance, instance);
         assert.equal(query?.operation, "SELECT");
         assert.equal(query?.target, "postgresql");
-        assert.equal(query?.row_count, 1);
-        assert.equal(query?.health_check, true);
+        assert.ok(query?.row_count >= 0);
+        assert.equal(query?.health_check, false);
         assert.ok(query?.duration_ms >= 0);
         assert.ok(replicas.has(query?.labels.replica));
     }
-    const nodeQuery = '{job="mal-tracker-postgres"} | json | event=~"db.statement|db.error"';
+    assert.ok(!records.some(record => record.request_id === probeId && record.event === "db.query"));
+    const nodeQuery = '{job="mal-tracker-postgres"} | json | workload="application" | event=~"db.statement|db.error"';
     const nodeResult = await json(logsApi + "/query_range?" + new URLSearchParams({
         query: nodeQuery, start: String(BigInt(Date.now() - 300_000) * 1_000_000n), limit: "1000",
     }));
     const nodeRecords = nodeResult.data.result.flatMap(stream =>
         stream.values.map(([, line]) => ({ node: stream.stream.node, line })));
-    assert.deepEqual(new Set(nodeRecords.map(record => record.node)), new Set(["pg1", "pg2", "pg3"]));
+    assert.ok(nodeRecords.length > 0);
+    // Workload goes to the current primary; idle standbys need not emit events.
+    assert.ok(nodeRecords.every(record => /^pg[123]$/.test(record.node)));
     assert.ok(nodeRecords.every(record => !/SELECT|UPDATE|INSERT|relation|token/.test(record.line)));
-    const tableQuery = '{job="mal-tracker-postgres"} | json | event="db.table_request"';
+    const tableQuery = '{job="mal-tracker-postgres"} | json | workload="application" | event="db.table_request"';
     let tableRecords = [];
     for (let index = 0; index < 10; index++) {
         const tableResult = await json(logsApi + "/query_range?" + new URLSearchParams({

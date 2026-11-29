@@ -27,7 +27,7 @@ interface ExportOptions {
 const columns = ["record_type", "range_start_utc", "range_end_utc", "time_utc", "scope",
     "replica", "metric", "value", "unit", "event", "request_id", "status", "duration_ms",
     "method", "path", "target", "operation", "table", "outcome", "row_count",
-    "response_bytes", "job_id", "aborted"] as const;
+    "response_bytes", "job_id", "aborted", "purpose"] as const;
 type Column = typeof columns[number];
 const pageSize = 4000;
 const selector = '{job=~"mal-tracker|mal-tracker-postgres"} | json | __error__=""';
@@ -142,6 +142,9 @@ export async function writeTrafficCsv(writer: { writeFile(data: string): Promise
         const event = String(fields.event ?? "");
         const isPostgres = /^pg[123]$/.test(node) &&
             (event === "db.table_request" || event === "db.statement" || event === "db.error");
+        // Older server logs include infrastructure traffic and cannot be scoped safely.
+        if (isPostgres && fields.workload !== "application") continue;
+        if (event === "db.query" && fields.health_check === true) continue;
         if (!isPostgres && service !== "tracker" && service !== "load-balancer") continue;
         if (!isPostgres && service === "tracker" && options.replicas && !options.replicas.has(replica)) continue;
         if (!isPostgres && service === "tracker" && !options.includeHealth && fields.health_check === true) continue;
@@ -180,7 +183,7 @@ export async function writeTrafficCsv(writer: { writeFile(data: string): Promise
             scope, replica: instance, event, request_id: fields.request_id, status: fields.status,
             duration_ms: fields.duration_ms, method: fields.method, path: fields.path,
             target: fields.target, operation: fields.operation, table: fields.table,
-            outcome: fields.outcome, row_count: fields.row_count,
+            outcome: fields.outcome, row_count: fields.row_count, purpose: fields.purpose,
             response_bytes: fields.response_bytes, job_id: fields.job_id, aborted: fields.aborted });
         if (batch.length >= 64_000) {
             await writer.writeFile(batch);

@@ -10,7 +10,7 @@ import { trafficLogging } from "./traffic.js";
 import { createTrafficExportHandler } from "./traffic-export.js";
 
 export function createApp(pool: Pool, mal = new MalClient(), fetcher: Fetch = fetch,
-    options: { publishJob?: (jobId: string) => Promise<boolean> } = {}) {
+    options: { publishJob?: (jobId: string) => Promise<boolean>; healthPool?: Pick<Pool, "query"> } = {}) {
     const app = express();
     app.use(trafficLogging);
     app.use(cors({ origin: "http://localhost:8080", methods: ["GET", "POST"],
@@ -32,7 +32,7 @@ export function createApp(pool: Pool, mal = new MalClient(), fetcher: Fetch = fe
         } catch { res.status(503).json({ error: "Database unavailable" }); }
     });
     app.get("/api/db/health", async (_req, res) => {
-        try { await pool.query("SELECT 1"); res.json({ database: "ok" }); }
+        try { await (options.healthPool ?? pool).query("SELECT 1"); res.json({ database: "ok" }); }
         catch { res.status(503).json({ database: "unavailable" }); }
     });
     app.post("/api/auth/mal/callback", async (req, res) => {

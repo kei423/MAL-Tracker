@@ -23,7 +23,7 @@ bootstrap:
         log_min_error_statement: PANIC
         log_error_verbosity: TERSE
         log_parameter_max_length_on_error: 0
-        log_line_prefix: 'PGLOG pid=%p sqlstate=%e'
+        log_line_prefix: 'PGLOG pid=%p app=%a sqlstate=%e'
         max_wal_senders: 10
         max_replication_slots: 10
         wal_keep_size: 256MB

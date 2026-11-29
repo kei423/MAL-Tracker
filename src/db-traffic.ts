@@ -1,13 +1,14 @@
 import { performance } from "node:perf_hooks";
 import type { Pool, PoolClient } from "pg";
 import { logTraffic, trafficContext } from "./traffic.js";
+import { databasePurpose } from "./db-purpose.js";
 
 const tables = new Set(["users", "anime", "progress", "sync_jobs", "mal_accounts",
     "transactions", "mal_list_entries"]);
 const operations = new Set(["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "MERGE",
     "CREATE", "ALTER", "BEGIN", "COMMIT", "ROLLBACK"]);
 const tableReference = /\b(?:FROM|JOIN|INTO|UPDATE|TABLE|TRUNCATE)\s+(?:"?[a-z_][a-z_0-9]*"?\.)?"?([a-z_][a-z_0-9]*)"?/ig;
-const tableRequestMarker = "SELECT public.tracker_log_table_request($1, $2)";
+const tableRequestMarker = "SELECT public.tracker_log_table_request($1, $2, $3)";
 
 function trackedTable(statement: string): string | null {
     for (const match of statement.matchAll(tableReference)) {
@@ -30,14 +31,16 @@ export function logDatabaseTraffic(pool: Pool) {
             const cteVerb = verb === "WITH" ? /\b(SELECT|INSERT|UPDATE|DELETE)\b/i.exec(statement)?.[1].toUpperCase() : undefined;
             const operation = operations.has(verb) ? verb : cteVerb ?? "OTHER";
             const table = trackedTable(statement);
+            const purpose = databasePurpose(statement, operation, table);
             const request = trafficContext();
+            if (request?.health_check) return Reflect.apply(originalQuery, client, args);
             let start = performance.now();
             let logged = false;
             const finish = (error: unknown, rowCount?: number | null) => {
                 if (logged) return;
                 logged = true;
                 logTraffic({ event: "db.query", direction: "outbound", target: "postgresql",
-                    operation, table, outcome: error ? "error" : "ok",
+                    operation, table, purpose, outcome: error ? "error" : "ok",
                     duration_ms: Math.round((performance.now() - start) * 100) / 100,
                     row_count: rowCount ?? null, request_id: request?.request_id ?? null,
                     health_check: request?.health_check ?? false });
@@ -79,7 +82,7 @@ export function logDatabaseTraffic(pool: Pool) {
             // second query while the first is still executing.
             const mark = async () => {
                 try { await Reflect.apply(originalQuery, client,
-                    [tableRequestMarker, [operation, table]]); }
+                    [tableRequestMarker, [operation, table, purpose]]); }
                 catch { /* Observability must not stop the application query. */ }
             };
             if (callbackIndex !== -1) {

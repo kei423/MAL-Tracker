@@ -85,17 +85,25 @@ The publisher reconnects within about five seconds, checks **all due, unfinished
 
 HAProxy sends traffic round-robin to three API containers. The API and load balancer bind to localhost; PostgreSQL and RabbitMQ data remain in Docker volumes. Publisher, sync worker, and `mal:connect` are host processes and use the host addresses above.
 
-Grafana shows dedicated rows for Tracker 1–3 and PostgreSQL pg1–pg3; all six instances are visible without selecting a replica. Each PostgreSQL **table requests** count records one application read or write against a table in `db/init.sql`, including calls from the host publisher and sync worker. PostgreSQL logs identify the physical node, so health checks and Patroni operations are excluded from that count. PostgreSQL error rate and p50/p99 latency still summarize all server events on each node, including internal operations. The API database-call log remains grouped by the Tracker replica that sent each query.
+Grafana shows dedicated rows for Tracker 1–3 and PostgreSQL pg1–pg3; all six instances are visible without selecting a replica. Each PostgreSQL **table requests** count records one application read or write against a table in `db/init.sql`, including calls from the host publisher and sync worker. PostgreSQL logs identify the physical node, so health checks and Patroni operations are excluded from that count. PostgreSQL error rate and p50/p99 latency use only sessions tagged `mal-tracker-app` by the shared API/worker database pool. Health checks use a separate `mal-tracker-health` pool; Patroni, replication, and manual SQL sessions are excluded. Historical server events without the application tag are excluded too. The API database-call log remains grouped by the Tracker replica that sent each query.
 
-On an existing database volume, install the safe table-request log function once before rebuilding the API or restarting host workers:
+On an existing database volume, install or update the safe table-request log functions before rebuilding the API or restarting host workers (rerun this after updating to purpose descriptions):
 
 ```powershell
 Get-Content db/ha/track-table-requests.sql -Raw | docker compose exec -T pg1 psql -h db -U tracker -d tracker -v ON_ERROR_STOP=1
 ```
 
-New database volumes install it automatically. Only application clients using this repository's shared database pool emit table-request events; direct `psql` queries are outside this count.
+New database volumes install it automatically. Existing clusters also need the application name in the PostgreSQL log prefix (this reloads logging without restarting PostgreSQL):
 
-The Export selected time range control downloads a CSV table with API, proxy, and PostgreSQL node events plus per-instance summaries. The PostgreSQL request-count summary uses the same table-request events as the dashboard. The health-probe and request-ID filters apply to API events; PostgreSQL node events do not carry API request IDs. Logs sent to Loki omit SQL text, parameter values, query strings, bodies, credentials, and authorization headers. Loki retains logs for seven days; Docker rotates API and proxy logs at 10 MB, keeping three files per container. Host publisher, sync worker, and login helper activity remain in their terminals.
+```powershell
+docker compose exec pg1 patronictl -c /etc/patroni.yaml edit-config --set "postgresql.parameters.log_line_prefix=PGLOG pid=%p app=%a sqlstate=%e" --force
+```
+
+Rebuild the API with `docker compose up -d --build --no-deps tracker`, restart host publisher/sync workers, and run `docker compose restart alloy grafana` to activate the collection and dashboard changes. New volumes use the prefix automatically. Only application clients using this repository's shared database pool emit table-request events; direct `psql` queries are outside this count.
+
+Every application database-call log includes a plain-language `purpose`, such as `Find accounts due for MAL list sync`, `Read and lock MAL account credentials`, or `Remove progress missing from MAL list`. The database query log, PostgreSQL table-request events, and CSV export show this description. API/worker completion logs also include outcome, affected row count, and duration, so a cleanup that changes zero rows is distinguishable from an actual deletion. Descriptions use fixed labels; SQL text and parameter values stay out of the logs. Existing historical events cannot gain descriptions retroactively.
+
+The Export selected time range control downloads a CSV table with API, proxy, and PostgreSQL node events plus per-instance summaries. The PostgreSQL request-count summary uses the same table-request events as the dashboard. The health-probe filter applies to HTTP events; database metrics always exclude probes. The request-ID filter applies to API events; PostgreSQL node events do not carry API request IDs. Logs sent to Loki omit SQL text, parameter values, query strings, bodies, credentials, and authorization headers. Loki retains logs for seven days; Docker rotates API and proxy logs at 10 MB, keeping three files per container. Host publisher, sync worker, and login helper activity remain in their terminals.
 
 ## Database availability
 

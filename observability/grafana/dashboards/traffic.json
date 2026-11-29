@@ -687,7 +687,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg1\"} | json | event=\"db.table_request\" [$__range])) or vector(0)))",
+          "expr": "((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg1\"} | json | workload=\"application\" | event=\"db.table_request\" [$__range])) or vector(0)))",
           "legendFormat": "PostgreSQL pg1 · table requests",
           "datasource": {
             "type": "loki",
@@ -724,7 +724,7 @@
       "id": 113,
       "title": "PostgreSQL pg1 · error rate",
       "type": "stat",
-      "description": "Server ERROR log events divided by all PostgreSQL duration and error log events on this node. This metric still covers internal PostgreSQL activity.",
+      "description": "Server errors divided by duration and error events from API and worker database sessions only. Excludes health checks and infrastructure sessions.",
       "datasource": {
         "type": "loki",
         "uid": "tracker-loki"
@@ -738,7 +738,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg1\"} | json | event=\"db.error\" [$__range])) or vector(0)) / ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg1\"} | json | event=\"db.statement\" [$__range])) or vector(0)) + (sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg1\"} | json | event=\"db.error\" [$__range])) or vector(0))))",
+          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg1\"} | json | workload=\"application\" | event=\"db.error\" [$__range])) or vector(0)) / ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg1\"} | json | workload=\"application\" | event=\"db.statement\" [$__range])) or vector(0)) + (sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg1\"} | json | workload=\"application\" | event=\"db.error\" [$__range])) or vector(0))))",
           "legendFormat": "PostgreSQL pg1 · error rate",
           "datasource": {
             "type": "loki",
@@ -775,7 +775,7 @@
       "id": 114,
       "title": "PostgreSQL pg1 · p50 latency",
       "type": "stat",
-      "description": "Server duration log events on this node, including Patroni and health checks; not limited to application table requests.",
+      "description": "Duration events from API and worker database sessions only. Excludes health checks, Patroni, replication, and manual sessions.",
       "datasource": {
         "type": "loki",
         "uid": "tracker-loki"
@@ -789,7 +789,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "quantile_over_time(0.50, {job=\"mal-tracker-postgres\",node=\"pg1\"} | json | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
+          "expr": "quantile_over_time(0.50, {job=\"mal-tracker-postgres\",node=\"pg1\"} | json | workload=\"application\" | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
           "legendFormat": "PostgreSQL pg1 · p50 latency",
           "datasource": {
             "type": "loki",
@@ -826,7 +826,7 @@
       "id": 115,
       "title": "PostgreSQL pg1 · p99 latency",
       "type": "stat",
-      "description": "Server duration log events on this node, including Patroni and health checks; not limited to application table requests.",
+      "description": "Duration events from API and worker database sessions only. Excludes health checks, Patroni, replication, and manual sessions.",
       "datasource": {
         "type": "loki",
         "uid": "tracker-loki"
@@ -840,7 +840,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "quantile_over_time(0.99, {job=\"mal-tracker-postgres\",node=\"pg1\"} | json | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
+          "expr": "quantile_over_time(0.99, {job=\"mal-tracker-postgres\",node=\"pg1\"} | json | workload=\"application\" | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
           "legendFormat": "PostgreSQL pg1 · p99 latency",
           "datasource": {
             "type": "loki",
@@ -891,7 +891,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg2\"} | json | event=\"db.table_request\" [$__range])) or vector(0)))",
+          "expr": "((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg2\"} | json | workload=\"application\" | event=\"db.table_request\" [$__range])) or vector(0)))",
           "legendFormat": "PostgreSQL pg2 · table requests",
           "datasource": {
             "type": "loki",
@@ -928,7 +928,7 @@
       "id": 117,
       "title": "PostgreSQL pg2 · error rate",
       "type": "stat",
-      "description": "Server ERROR log events divided by all PostgreSQL duration and error log events on this node. This metric still covers internal PostgreSQL activity.",
+      "description": "Server errors divided by duration and error events from API and worker database sessions only. Excludes health checks and infrastructure sessions.",
       "datasource": {
         "type": "loki",
         "uid": "tracker-loki"
@@ -942,7 +942,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg2\"} | json | event=\"db.error\" [$__range])) or vector(0)) / ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg2\"} | json | event=\"db.statement\" [$__range])) or vector(0)) + (sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg2\"} | json | event=\"db.error\" [$__range])) or vector(0))))",
+          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg2\"} | json | workload=\"application\" | event=\"db.error\" [$__range])) or vector(0)) / ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg2\"} | json | workload=\"application\" | event=\"db.statement\" [$__range])) or vector(0)) + (sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg2\"} | json | workload=\"application\" | event=\"db.error\" [$__range])) or vector(0))))",
           "legendFormat": "PostgreSQL pg2 · error rate",
           "datasource": {
             "type": "loki",
@@ -979,7 +979,7 @@
       "id": 118,
       "title": "PostgreSQL pg2 · p50 latency",
       "type": "stat",
-      "description": "Server duration log events on this node, including Patroni and health checks; not limited to application table requests.",
+      "description": "Duration events from API and worker database sessions only. Excludes health checks, Patroni, replication, and manual sessions.",
       "datasource": {
         "type": "loki",
         "uid": "tracker-loki"
@@ -993,7 +993,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "quantile_over_time(0.50, {job=\"mal-tracker-postgres\",node=\"pg2\"} | json | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
+          "expr": "quantile_over_time(0.50, {job=\"mal-tracker-postgres\",node=\"pg2\"} | json | workload=\"application\" | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
           "legendFormat": "PostgreSQL pg2 · p50 latency",
           "datasource": {
             "type": "loki",
@@ -1030,7 +1030,7 @@
       "id": 119,
       "title": "PostgreSQL pg2 · p99 latency",
       "type": "stat",
-      "description": "Server duration log events on this node, including Patroni and health checks; not limited to application table requests.",
+      "description": "Duration events from API and worker database sessions only. Excludes health checks, Patroni, replication, and manual sessions.",
       "datasource": {
         "type": "loki",
         "uid": "tracker-loki"
@@ -1044,7 +1044,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "quantile_over_time(0.99, {job=\"mal-tracker-postgres\",node=\"pg2\"} | json | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
+          "expr": "quantile_over_time(0.99, {job=\"mal-tracker-postgres\",node=\"pg2\"} | json | workload=\"application\" | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
           "legendFormat": "PostgreSQL pg2 · p99 latency",
           "datasource": {
             "type": "loki",
@@ -1095,7 +1095,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg3\"} | json | event=\"db.table_request\" [$__range])) or vector(0)))",
+          "expr": "((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg3\"} | json | workload=\"application\" | event=\"db.table_request\" [$__range])) or vector(0)))",
           "legendFormat": "PostgreSQL pg3 · table requests",
           "datasource": {
             "type": "loki",
@@ -1132,7 +1132,7 @@
       "id": 121,
       "title": "PostgreSQL pg3 · error rate",
       "type": "stat",
-      "description": "Server ERROR log events divided by all PostgreSQL duration and error log events on this node. This metric still covers internal PostgreSQL activity.",
+      "description": "Server errors divided by duration and error events from API and worker database sessions only. Excludes health checks and infrastructure sessions.",
       "datasource": {
         "type": "loki",
         "uid": "tracker-loki"
@@ -1146,7 +1146,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg3\"} | json | event=\"db.error\" [$__range])) or vector(0)) / ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg3\"} | json | event=\"db.statement\" [$__range])) or vector(0)) + (sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg3\"} | json | event=\"db.error\" [$__range])) or vector(0))))",
+          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg3\"} | json | workload=\"application\" | event=\"db.error\" [$__range])) or vector(0)) / ((sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg3\"} | json | workload=\"application\" | event=\"db.statement\" [$__range])) or vector(0)) + (sum(count_over_time({job=\"mal-tracker-postgres\",node=\"pg3\"} | json | workload=\"application\" | event=\"db.error\" [$__range])) or vector(0))))",
           "legendFormat": "PostgreSQL pg3 · error rate",
           "datasource": {
             "type": "loki",
@@ -1183,7 +1183,7 @@
       "id": 122,
       "title": "PostgreSQL pg3 · p50 latency",
       "type": "stat",
-      "description": "Server duration log events on this node, including Patroni and health checks; not limited to application table requests.",
+      "description": "Duration events from API and worker database sessions only. Excludes health checks, Patroni, replication, and manual sessions.",
       "datasource": {
         "type": "loki",
         "uid": "tracker-loki"
@@ -1197,7 +1197,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "quantile_over_time(0.50, {job=\"mal-tracker-postgres\",node=\"pg3\"} | json | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
+          "expr": "quantile_over_time(0.50, {job=\"mal-tracker-postgres\",node=\"pg3\"} | json | workload=\"application\" | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
           "legendFormat": "PostgreSQL pg3 · p50 latency",
           "datasource": {
             "type": "loki",
@@ -1234,7 +1234,7 @@
       "id": 123,
       "title": "PostgreSQL pg3 · p99 latency",
       "type": "stat",
-      "description": "Server duration log events on this node, including Patroni and health checks; not limited to application table requests.",
+      "description": "Duration events from API and worker database sessions only. Excludes health checks, Patroni, replication, and manual sessions.",
       "datasource": {
         "type": "loki",
         "uid": "tracker-loki"
@@ -1248,7 +1248,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "quantile_over_time(0.99, {job=\"mal-tracker-postgres\",node=\"pg3\"} | json | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
+          "expr": "quantile_over_time(0.99, {job=\"mal-tracker-postgres\",node=\"pg3\"} | json | workload=\"application\" | event=\"db.statement\" | unwrap duration_ms | __error__=\"\" [$__range]) by (node)",
           "legendFormat": "PostgreSQL pg3 · p99 latency",
           "datasource": {
             "type": "loki",
@@ -1563,7 +1563,7 @@
       "id": 14,
       "title": "Database queries",
       "type": "stat",
-      "description": "API SQL statements, including transaction commands; health probes follow the dashboard filter.",
+      "description": "API SQL calls, including transaction commands; health probes are always excluded.",
       "datasource": {
         "type": "loki",
         "uid": "tracker-loki"
@@ -1577,7 +1577,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"db.query\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=\"false\" | event=\"db.query\" [$__range]))",
           "legendFormat": "Database queries",
           "datasource": {
             "type": "loki",
@@ -1626,7 +1626,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"db.query\" | outcome=\"error\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=\"false\" | event=\"db.query\" | outcome=\"error\" [$__range]))",
           "legendFormat": "Database errors",
           "datasource": {
             "type": "loki",
@@ -1987,7 +1987,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (replica, outcome) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"db.query\" [$__interval]))",
+          "expr": "sum by (replica, outcome) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=\"false\" | event=\"db.query\" [$__interval]))",
           "legendFormat": "{{replica}} · {{outcome}}",
           "datasource": {
             "type": "loki",
@@ -2034,7 +2034,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | request_id=~\".*${request_id:regex}.*\" | line_format \"{{.event}} | {{.method}} {{.path}}{{if .status}} | status={{.status}}{{end}}{{if .duration_ms}} | {{.duration_ms}} ms{{end}} | request={{.request_id}} | {{.instance}}\"",
+          "expr": "{job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | request_id=~\".*${request_id:regex}.*\" | line_format \"{{.event}} | {{.method}} {{.path}}{{if .purpose}} | {{.purpose}}{{end}}{{if .status}} | status={{.status}}{{end}}{{if .duration_ms}} | {{.duration_ms}} ms{{end}} | request={{.request_id}} | {{.instance}}\"",
           "legendFormat": "",
           "datasource": {
             "type": "loki",
@@ -2175,7 +2175,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"db.query\" | request_id=~\".*${request_id:regex}.*\" | line_format \"{{.replica}} | {{.operation}} {{.table}} | {{.outcome}} | rows={{.row_count}} | {{.duration_ms}} ms | request={{.request_id}}\"",
+          "expr": "{job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=\"false\" | event=\"db.query\" | request_id=~\".*${request_id:regex}.*\" | line_format \"{{.replica}} | {{.operation}} {{.table}}{{if .purpose}} | {{.purpose}}{{end}} | {{.outcome}} | rows={{.row_count}} | {{.duration_ms}} ms | request={{.request_id}}\"",
           "legendFormat": "",
           "datasource": {
             "type": "loki",
@@ -2255,7 +2255,7 @@
       "id": 124,
       "title": "PostgreSQL node events",
       "type": "logs",
-      "description": "Sanitized table request, duration, and error records from pg1, pg2, and pg3. SQL text and error messages are not sent to Loki.",
+      "description": "Sanitized table request, duration, and error events from API and worker sessions on pg1, pg2, and pg3. Excludes health checks, infrastructure, and manual SQL; SQL text and error messages are omitted.",
       "datasource": {
         "type": "loki",
         "uid": "tracker-loki"
@@ -2269,7 +2269,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{job=\"mal-tracker-postgres\",node=~\"pg[123]\"} | json | event=~\"db.table_request|db.statement|db.error\" | line_format \"{{.node}} | {{.event}}{{if .table}} | {{.operation}} {{.table}}{{end}}{{if .duration_ms}} | {{.duration_ms}} ms{{end}}\"",
+          "expr": "{job=\"mal-tracker-postgres\",node=~\"pg[123]\"} | json | workload=\"application\" | event=~\"db.table_request|db.statement|db.error\" | line_format \"{{.node}} | {{.event}}{{if .table}} | {{.operation}} {{.table}}{{end}}{{if .purpose}} | {{.purpose}}{{end}}{{if .duration_ms}} | {{.duration_ms}} ms{{end}}\"",
           "legendFormat": "",
           "datasource": {
             "type": "loki",

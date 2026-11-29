@@ -1,4 +1,12 @@
 -- The local tracker stores one MAL account per user.
+-- Coordination traffic uses its own connection and is excluded from workload metrics.
+CREATE TABLE IF NOT EXISTS mal_api_rate_limit (
+    id SMALLINT PRIMARY KEY CHECK (id = 1),
+    next_allowed_at TIMESTAMPTZ NOT NULL DEFAULT 'epoch',
+    cooldown_until TIMESTAMPTZ NOT NULL DEFAULT 'epoch'
+);
+INSERT INTO mal_api_rate_limit (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS users (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     mal_user_id BIGINT NOT NULL UNIQUE

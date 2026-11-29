@@ -3,6 +3,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { pool } from "./db.js";
 import { connectMalAccount, MalError } from "./mal.js";
 import { checkTokenKey } from "./token-crypto.js";
+import { saveCurrentAccount } from "./current-account.js";
 
 async function main() {
     checkTokenKey();
@@ -35,6 +36,7 @@ async function main() {
             }
             try {
                 const account = await connectMalAccount(pool, url.searchParams.get("code")!, verifier, redirectUri);
+                await saveCurrentAccount(account);
                 console.log(`Connected MAL account ${account.malUserId}; local userId: ${account.userId}`);
                 console.log(`MAL list import: ${account.listSync.state} (${account.listSync.imported} entries)${account.listSync.error ? `: ${account.listSync.error}` : ""}`);
                 res.setHeader("Set-Cookie", "mal_connect=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0");

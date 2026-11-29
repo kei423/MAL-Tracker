@@ -1,5 +1,5 @@
 import type { Pool } from "pg";
-import { MalClient, MalError } from "./mal.js";
+import { MalClient, MalError, MalRateLimitError } from "./mal.js";
 import { lockUser } from "./user-lock.js";
 
 export async function syncJob(pool: Pool, jobId: string, mal = new MalClient()): Promise<string> {
@@ -46,8 +46,9 @@ export async function syncJob(pool: Pool, jobId: string, mal = new MalClient()):
                 "UPDATE sync_jobs SET state = 'synced', synced_at = now(), attempts = attempts + 1, last_error = NULL WHERE id = $1", [jobId]);
         } catch (error) {
             if (!(error instanceof MalError)) throw error;
-            const attempts = job.attempts + (error.requiresAuth ? 0 : 1);
-            const retry = error.requiresAuth || (error.retryable && attempts < 5);
+            const deferred = error instanceof MalRateLimitError;
+            const attempts = job.attempts + (error.requiresAuth || deferred ? 0 : 1);
+            const retry = error.requiresAuth || deferred || (error.retryable && attempts < 5);
             state = retry ? "pending" : "failed";
             if (error.requiresAuth) {
                 await client.query("UPDATE mal_accounts SET reauth_required = true WHERE user_id = $1", [userId]);

@@ -13,6 +13,9 @@ import { publishNextJob } from "../dist/outbox.js";
 import { consumeSyncQueue } from "../dist/consumer.js";
 import { API_BASE, TrackerBridge, parseEpisode, isSupportedUrl, exactAnimeMatches } from "../extension/tracker.js";
 
+// Simulated MAL requests bypass real pacing; distributed pacing has its own tests.
+const unpaced = { run: send => send() };
+
 const sourceUrl = "https://anikototv.bz/watch/streaming-show/ep-1";
 const contentSource = await readFile(new URL("../content.js", import.meta.url), "utf8");
 const until = async (check) => {
@@ -119,7 +122,7 @@ test("extension -> Tracker API -> RabbitMQ -> MAL (simulated MAL only)", { timeo
     }
     return Response.json({ error: "not_found" }, { status: 404 });
   };
-  const mal = new MalClient(fakeMalFetch);
+  const mal = new MalClient(fakeMalFetch, unpaced);
   function apiFetch(url, init) {
     assert.equal(this, globalThis, "Chrome native fetch must be called with the worker global as receiver");
     apiRequests++;
@@ -156,7 +159,7 @@ test("extension -> Tracker API -> RabbitMQ -> MAL (simulated MAL only)", { timeo
     await db.query("TRUNCATE transactions, sync_jobs, progress, mal_list_entries, mal_accounts, users, anime RESTART IDENTITY");
     storage.data = {}; apiOffline = false; brokerAvailable = true; apiRequests = 0; malWrites = 0; malEpisode = 0;
     searchNodes = [anime]; malSearches = 0;
-    userId = (await connectMalAccount(db, "code", "verifier", undefined, fakeMalFetch)).userId;
+    userId = (await connectMalAccount(db, "code", "verifier", undefined, fakeMalFetch, unpaced)).userId;
     await run();
   });
   try {

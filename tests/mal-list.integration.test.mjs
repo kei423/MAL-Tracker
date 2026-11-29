@@ -11,6 +11,9 @@ import { runListSyncLoop, syncDueLists } from "../dist/list-sync-loop.js";
 import { decryptToken } from "../dist/token-crypto.js";
 import { syncJob } from "../dist/sync.js";
 
+// Simulated MAL requests bypass real pacing; distributed pacing has its own tests.
+const unpaced = { run: send => send() };
+
 const entry = (id, episode, status = "watching") => ({
     node: { id, title: `Anime ${id}` },
     list_status: { status, num_episodes_watched: episode, score: 7, updated_at: "2026-11-01T12:00:00+00:00" },
@@ -58,9 +61,9 @@ test("MAL list imports (all MAL responses simulated)", { timeout: 30000 }, async
         }
         throw new Error("Unexpected MAL request in test");
     };
-    const mal = new MalClient(fakeFetch);
+    const mal = new MalClient(fakeFetch, unpaced);
     const connect = async () => {
-        const connected = await connectMalAccount(db, "code", "verifier", undefined, fakeFetch);
+        const connected = await connectMalAccount(db, "code", "verifier", undefined, fakeFetch, unpaced);
         userId = connected.userId;
         return connected;
     };

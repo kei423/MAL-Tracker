@@ -79,6 +79,38 @@ docker compose up -d --no-deps --wait rabbitmq
 
 The publisher reconnects within about five seconds, checks **all due, unfinished** jobs in PostgreSQL, and re-requests them even if they were marked published before the broker went down. The worker then consumes them. Existing durable messages may be delivered twice; the worker checks each job ID and progress version before updating MAL. Failed or superseded jobs are not automatically retried. Once an account has no pending outgoing jobs, periodic MAL imports resume.
 
+## MAL request pacing
+
+Before calling MAL, every API replica and worker passes through a shared PostgreSQL limiter, including list reads, anime lookups, OAuth token requests, and progress writes. It permits one outbound request at a time and waits 300 ms after it completes before sending the next. The stress script can submit local updates quickly; its `--delay-ms` setting does not control MAL traffic. Superseded progress jobs can finish without contacting MAL.
+
+For an existing database, apply migration 005 before rebuilding API replicas and restarting host workers:
+
+```powershell
+Get-Content db/migrations/005-mal-rate-limit.sql -Raw | docker compose exec -T pg1 psql -h db -U tracker -d tracker -v ON_ERROR_STOP=1
+docker compose up -d --build --no-deps tracker
+# Restart npm run queue:publish and npm run sync:worker in their terminals.
+```
+
+New databases install the limiter table automatically. If coordination is unavailable, MAL requests fail without being sent. `npm run test:mal-rate-limit` verifies cross-connection pacing and cooldowns against isolated test tables; all outbound responses in the test are simulated.
+
+## Stress Test
+
+With the API running and a MAL account connected, submit episodes 1 through 500 of One Piece in order:
+
+```powershell
+# Connect the account to use for this test (also records it locally)
+npm run mal:connect
+
+# Preview the most recently connected account without posting updates
+npm run stress:one-piece -- --dry-run
+
+# Run against the account most recently connected above
+npm run stress:one-piece
+
+# Optionally pause between requests
+npm run stress:one-piece -- --delay-ms 100
+```
+
 ## Load Balancing & Logging
 
 HAProxy sends traffic round-robin to three API containers. The API and load balancer bind to localhost; PostgreSQL and RabbitMQ data remain in Docker volumes. Publisher, sync worker, and `mal:connect` are host processes and use the host addresses above.

@@ -6,3 +6,6 @@
 # Dependencies and build output
 node_modules/
 dist/
+
+# Account most recently connected by the local OAuth helper
+.mal-tracker/

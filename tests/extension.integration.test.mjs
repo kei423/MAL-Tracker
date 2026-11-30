@@ -112,6 +112,13 @@ test("extension -> Tracker API -> RabbitMQ -> MAL (simulated MAL only)", { timeo
     if (path === "/v2/users/@me") return Response.json({ id: 1001 });
     if (path === "/v2/users/@me/animelist") return Response.json({ data: [{ node: anime, list_status: { status: "watching", num_episodes_watched: malEpisode } }], paging: {} });
     if (path === "/v2/anime") { malSearches++; return Response.json({ data: searchNodes.map((node) => ({ node })) }); }
+    if (path === "/v2/anime/ranking") {
+      assert.equal(new URL(url).searchParams.get("ranking_type"), "all");
+      assert.equal(new URL(url).searchParams.get("limit"), "100");
+      return Response.json({ data: Array.from({ length: 100 }, (_, index) => ({
+        node: { ...anime, id: index + 1, title: `Ranked Show ${index + 1}` }, ranking: { rank: index + 1 },
+      })) });
+    }
     if (path === "/v2/anime/5114") return Response.json(anime);
     if (path === "/v2/anime/999") return Response.json({ ...anime, id: 999, title: "Other Season" });
     if (path === "/v2/anime/5114/my_list_status") {
@@ -172,6 +179,18 @@ test("extension -> Tracker API -> RabbitMQ -> MAL (simulated MAL only)", { timeo
     base = `http://127.0.0.1:${server.address().port}`;
     globalThis.chrome = fakeChrome; globalThis.fetch = apiFetch;
     await import(`../background.js?test=${randomUUID()}`);
+
+    await scenario("ranking lookup returns 100 validated entries through the MAL client without creating progress", async () => {
+      await authorize();
+      const response = await originalFetch(`${base}/api/extension/anime/ranking?userId=${userId}`);
+      assert.equal(response.status, 200);
+      const { data } = await response.json();
+      assert.equal(data.length, 100);
+      assert.equal(data[0].node.title, "Ranked Show 1");
+      assert.equal(data[99].node.id, 100);
+      assert.equal(await countJobs(), 0);
+      assert.equal(malWrites, 0);
+    });
 
     await scenario("a captured 90% episode reaches MAL and history exactly once", async () => {
       const page = contentHarness((message) => send(message, videoSender));

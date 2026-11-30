@@ -111,6 +111,53 @@ npm run stress:one-piece
 npm run stress:one-piece -- --delay-ms 100
 ```
 
+### Baseline, RabbitMQ outage, and burst demo
+
+| Phase | Command | Default workload | Request-ID prefix | Anime ranks |
+| --- | --- | --- | --- | --- |
+| Healthy baseline | `npm run test:baseline` | 15 requests/s for 10 seconds (150 updates) | `baseline-` | 101-250 |
+| RabbitMQ outage | `npm run test:outage` | 15 requests/s for 5 seconds (75 updates) | `outage-` | 601-675 |
+| Burst | `npm run stress:top-100` | 100 concurrent updates | `stress-top100-` | 1-100 |
+
+```powershell
+# All services running: establish the healthy API baseline
+# Longer baseline durations are available, up to 30 seconds (default is 5s)
+npm run test:baseline -- --duration-seconds 5
+
+# Broker outage: keep steady incoming traffic, not a client-side burst
+docker compose stop rabbitmq
+npm run test:outage
+
+# Recover the broker; host publisher and sync worker must remain running
+docker compose up -d --no-deps --wait rabbitmq
+
+# A separate burst of concurrent incoming API requests
+npm run stress:top-100
+```
+
+### Top 100 anime with 100 concurrent submissions
+
+```powershell
+# Fetch the ranking and preview the workload without submitting progress
+npm run stress:top-100 -- --dry-run
+
+# Submit episode 1 for all 100 anime concurrently to Tracker
+npm run stress:top-100
+```
+
+### Clear the anime list after testing
+
+```powershell
+# Preview every anime that would be removed
+npm run mal:clear-list -- --dry-run
+
+# Delete every anime from the last connected account's online MAL list
+npm run mal:clear-list
+
+# Use a longer pause of five seconds between deletions
+npm run mal:clear-list -- --delay-ms 5000
+```
+
 ## Load Balancing & Logging
 
 HAProxy sends traffic round-robin to three API containers. The API and load balancer bind to localhost; PostgreSQL and RabbitMQ data remain in Docker volumes. Publisher, sync worker, and `mal:connect` are host processes and use the host addresses above.

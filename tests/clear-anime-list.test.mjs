@@ -8,7 +8,7 @@ const account = { userId: "7", malUserId: "1001" };
 const entries = [11, 22, 33].map(id => ({ node: { id, title: `Show ${id}` },
     list_status: { status: "watching", num_episodes_watched: 1 } }));
 
-function harness({ mismatch = false, busy = false, failAt = 0, remaining = [] } = {}) {
+function harness({ mismatch = false, busy = false, failAt = 0, remaining = [], listEntries = entries } = {}) {
     const queries = [], events = [], deletes = [], pauses = [];
     let reads = 0, released;
     const client = {
@@ -24,7 +24,7 @@ function harness({ mismatch = false, busy = false, failAt = 0, remaining = [] } 
     const mal = {
         async fetchAnimeList(db, userId) {
             assert.equal(db, client); assert.equal(userId, "7");
-            return reads++ === 0 ? entries : remaining;
+            return reads++ === 0 ? listEntries : remaining;
         },
         async request(db, userId, path, init) {
             assert.equal(db, client); assert.equal(userId, "7");
@@ -111,4 +111,15 @@ test("deletion spacing can be set independently through environment or CLI", asy
     const invalid = harness();
     await assert.rejects(clearAnimeList(invalid.pool, account, invalid.mal, { deleteIntervalMs: 0 }), /Delete interval/);
     assert.deepEqual(invalid.queries, []);
+});
+
+test("pauses for 15 seconds after every 50 remote deletions", async () => {
+    const listEntries = Array.from({ length: 51 }, (_, index) => ({
+        node: { id: index + 1, title: `Show ${index + 1}` },
+        list_status: { status: "watching", num_episodes_watched: 1 },
+    }));
+    const h = harness({ listEntries });
+    await clearAnimeList(h.pool, account, h.mal, { log() {}, sleep: h.sleep, deleteIntervalMs: 2000 });
+    assert.equal(h.deletes.length, 51);
+    assert.deepEqual(h.pauses, [...Array(49).fill(2000), 15000]);
 });

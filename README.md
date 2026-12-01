@@ -164,6 +164,8 @@ npm run mal:clear-list -- --dry-run
 # Delete every anime from the last connected account's online MAL list
 npm run mal:clear-list
 
+# Clear-list deletion also pauses for 15 seconds after every 50 deletes
+
 # Use a longer pause of five seconds between deletions
 npm run mal:clear-list -- --delay-ms 5000
 ```

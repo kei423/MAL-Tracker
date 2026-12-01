@@ -3,6 +3,7 @@ import { MalClient, MalError } from "./mal.js";
 import { listSyncIntervalSeconds } from "./mal-list.js";
 import { setTimeout as delay } from "node:timers/promises";
 import { clearListDeleteInterval } from "./clear-list-options.js";
+import { malRequestChunkPauseMs, malRequestChunkSize } from "./mal-rate-limit.js";
 
 export async function clearAnimeList(pool: Pool, account: { userId: string; malUserId: string },
     mal = new MalClient(), options: { dryRun?: boolean; log?: (message: string) => void;
@@ -44,7 +45,7 @@ export async function clearAnimeList(pool: Pool, account: { userId: string; malU
         const entries = await transaction(() => mal.fetchAnimeList(client, account.userId));
         total = entries.length;
         log(`${options.dryRun ? "DRY RUN: " : ""}MAL account ${account.malUserId}: ${total} anime list entries.`);
-        log(`Pause between deletes: ${deleteIntervalMs} ms. Shared MAL pacing remains enabled.`);
+        log(`Pause between deletes: ${deleteIntervalMs} ms; pause after every ${malRequestChunkSize} deletes: ${malRequestChunkPauseMs} ms. Shared MAL pacing remains enabled.`);
         if (options.dryRun) {
             entries.forEach(entry => log(`${entry.node.id}: ${entry.node.title}`));
             return { total, deleted: 0, dryRun: true };
@@ -58,7 +59,11 @@ export async function clearAnimeList(pool: Pool, account: { userId: string; malU
         for (const entry of entries) {
             // Pause after the previous deletion has committed, outside the next
             // token transaction. The shared limiter can impose a longer wait.
-            if (deleted > 0) await sleep(deleteIntervalMs);
+            if (deleted > 0) {
+                const pause = deleted % malRequestChunkSize === 0
+                    ? Math.max(deleteIntervalMs, malRequestChunkPauseMs) : deleteIntervalMs;
+                await sleep(pause);
+            }
             await transaction(async () => {
                 await mal.request(client, account.userId, `/v2/anime/${entry.node.id}/my_list_status`, { method: "DELETE" });
                 deleted++;

@@ -11,7 +11,7 @@ try {
 Removes EVERY anime from the online MAL list of the account last connected with npm run mal:connect.
 Also clears that account's local progress/cache and cancels pending sync jobs.
 Historical jobs and sync history are preserved. MAL request pacing remains active.
-Deletes also pause 2000 ms between entries by default (MAL_DELETE_INTERVAL_MS).
+Deletes also pause 2000 ms between entries by default (MAL_DELETE_INTERVAL_MS), with a 15000 ms pause after each 50 deletes.
 --delay-ms MS overrides that deletion pause for this run (100 to 60000 ms).
 --dry-run lists the entries without deleting or cancelling anything.
 Pause playback and stop stress scripts before running so new updates do not add titles back.`);

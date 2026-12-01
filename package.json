@@ -16,6 +16,7 @@
     "test:clear-list": "npm run build && node --test tests/clear-anime-list.test.mjs",
     "stress:one-piece": "node scripts/stress-one-piece.mjs",
     "stress:top-100": "node scripts/stress-top-100.mjs",
+    "stress:top-200": "node scripts/stress-top-200.mjs",
     "test:baseline": "node scripts/baseline.mjs",
     "test:outage": "node scripts/outage.mjs",
     "test:stress": "npm run build && node --test tests/stress-one-piece.test.mjs tests/stress-top-100.test.mjs tests/baseline.test.mjs tests/ranking.test.mjs",

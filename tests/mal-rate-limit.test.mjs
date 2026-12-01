@@ -31,7 +31,7 @@ test("independent MAL callers share pacing and durable cooldowns without contact
     const b = new Pool({ ...config, max: 2, options: `-c search_path=${schema}` });
     const limiterA = new PostgresMalRequestLimiter(a, () => 25, () => 2);
     const limiterB = new PostgresMalRequestLimiter(b, () => 25, () => 2);
-    const reset = () => a.query("UPDATE mal_api_rate_limit SET next_allowed_at = 'epoch', cooldown_until = 'epoch'");
+    const reset = () => a.query("UPDATE mal_api_rate_limit SET next_allowed_at = 'epoch', cooldown_until = 'epoch', chunk_requests = 0");
     try {
         await admin.query(`CREATE SCHEMA ${schema}`);
         const migration = await readFile(new URL("../db/migrations/005-mal-rate-limit.sql", import.meta.url), "utf8");
@@ -48,6 +48,15 @@ test("independent MAL callers share pacing and durable cooldowns without contact
             })));
             assert.equal(starts.length, 20);
             for (let index = 1; index < starts.length; index++) assert.ok(starts[index] - starts[index - 1] >= 24);
+        });
+        await t.test("pauses after each configured request chunk", async () => {
+            await reset();
+            const chunked = new PostgresMalRequestLimiter(a, () => 1, () => 2, 2, 30);
+            const starts = [];
+            await chunked.run(async () => { starts.push(performance.now()); return new Response(); });
+            await chunked.run(async () => { starts.push(performance.now()); return new Response(); });
+            await chunked.run(async () => { starts.push(performance.now()); return new Response(); });
+            assert.ok(starts[2] - starts[1] >= 28);
         });
         await t.test("429 pauses other callers and newly started workers without sending", async () => {
             await reset();
@@ -77,7 +86,7 @@ test("independent MAL callers share pacing and durable cooldowns without contact
         await t.test("a missing migration blocks requests rather than bypassing the limiter", async () => {
             await a.query("ALTER TABLE mal_api_rate_limit RENAME TO hidden_rate_limit");
             let sends = 0;
-            await assert.rejects(limiterA.run(async () => { sends++; return new Response(); }), /migration 005/);
+            await assert.rejects(limiterA.run(async () => { sends++; return new Response(); }), /migration 006/);
             assert.equal(sends, 0);
         });
     } finally {

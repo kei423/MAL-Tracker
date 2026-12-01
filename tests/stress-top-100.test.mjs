@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseTop100Args, stressTop100 } from "../scripts/stress-top-100.mjs";
+import { parseTop200Args, stressTop200 } from "../scripts/stress-top-200.mjs";
 
 const account = { userId: "7", malUserId: "1001", reauthRequired: false };
 const ranking = () => ({ data: Array.from({ length: 100 }, (_, index) => ({
@@ -37,6 +38,25 @@ test("launches all 100 local submissions concurrently and accounts for every res
     assert.equal(result.saved, 98);
     assert.equal(result.skipped, 1);
     assert.equal(result.failed, 1);
+});
+
+test("top-200 workload submits episode 1 for ranks 1 through 200", async () => {
+    const posts = [];
+    const result = await stressTop200(parseTop200Args([]), { ...deps, async fetcher(url, init) {
+        if (url.endsWith("/accounts")) return Response.json({ accounts: [account] });
+        if (url.includes("/anime/ranking")) {
+            return Response.json({ data: Array.from({ length: 200 }, (_, index) => ({
+                node: { id: index + 1, title: `Show ${index + 1}`, num_episodes: 12 },
+            })), paging: { limit: 200, offset: 0 } });
+        }
+        posts.push(JSON.parse(init.body));
+        return Response.json({ saved: true });
+    } });
+    assert.equal(posts.length, 200);
+    assert.deepEqual(posts.map(post => post.malAnimeId).sort((a, b) => a - b),
+        Array.from({ length: 200 }, (_, index) => index + 1));
+    assert.equal(result.submitted, 200);
+    assert.equal(result.saved, 200);
 });
 
 test("dry run fetches ranking but never submits progress", async () => {

@@ -81,12 +81,13 @@ The publisher reconnects within about five seconds, checks **all due, unfinished
 
 ## MAL request pacing
 
-Before calling MAL, every API replica and worker passes through a shared PostgreSQL limiter, including list reads, anime lookups, OAuth token requests, and progress writes. It permits one outbound request at a time and waits 300 ms after it completes before sending the next. The stress script can submit local updates quickly; its `--delay-ms` setting does not control MAL traffic. Superseded progress jobs can finish without contacting MAL.
+Before calling MAL, every API replica and worker passes through a shared PostgreSQL limiter, including list reads, anime lookups, OAuth token requests, and progress writes. It permits one outbound request at a time, waits the configured interval after each request, and pauses for 15 seconds after every 50 requests. The chunk counter is shared in PostgreSQL, so the boundary applies across all API replicas and workers. The stress script can submit local updates quickly; its `--delay-ms` setting does not control MAL traffic. Superseded progress jobs can finish without contacting MAL.
 
 For an existing database, apply migration 005 before rebuilding API replicas and restarting host workers:
 
 ```powershell
 Get-Content db/migrations/005-mal-rate-limit.sql -Raw | docker compose exec -T pg1 psql -h db -U tracker -d tracker -v ON_ERROR_STOP=1
+Get-Content db/migrations/006-mal-request-chunking.sql -Raw | docker compose exec -T pg1 psql -h db -U tracker -d tracker -v ON_ERROR_STOP=1
 docker compose up -d --build --no-deps tracker
 # Restart npm run queue:publish and npm run sync:worker in their terminals.
 ```
@@ -118,6 +119,7 @@ npm run stress:one-piece -- --delay-ms 100
 | Healthy baseline | `npm run test:baseline` | 15 requests/s for 10 seconds (150 updates) | `baseline-` | 101-250 |
 | RabbitMQ outage | `npm run test:outage` | 15 requests/s for 5 seconds (75 updates) | `outage-` | 601-675 |
 | Burst | `npm run stress:top-100` | 100 concurrent updates | `stress-top100-` | 1-100 |
+| Top-200 burst | `npm run stress:top-200` | 200 concurrent updates | `stress-top200-` | 1-200 |
 
 ```powershell
 # All services running: establish the healthy API baseline
@@ -134,6 +136,14 @@ docker compose up -d --no-deps --wait rabbitmq
 # A separate burst of concurrent incoming API requests
 npm run stress:top-100
 ```
+
+To submit episode 1 for the top 200 anime as a larger opt-in burst:
+
+```powershell
+npm run stress:top-200
+```
+
+Use `--dry-run` to fetch and display the selected anime without submitting updates.
 
 ### Top 100 anime with 100 concurrent submissions
 

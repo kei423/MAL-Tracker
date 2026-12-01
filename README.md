@@ -117,6 +117,7 @@ npm run stress:one-piece -- --delay-ms 100
 | Phase | Command | Default workload | Request-ID prefix | Anime ranks |
 | --- | --- | --- | --- | --- |
 | Healthy baseline | `npm run test:baseline` | 15 requests/s for 10 seconds (150 updates) | `baseline-` | 101-250 |
+| Healthy baseline 2 | `npm run test:baseline-2` | 15 requests/s for 10 seconds (150 updates) | `baseline-2-` | 301-450 |
 | RabbitMQ outage | `npm run test:outage` | 15 requests/s for 5 seconds (75 updates) | `outage-` | 601-675 |
 | Burst | `npm run stress:top-100` | 100 concurrent updates | `stress-top100-` | 1-100 |
 | Top-200 burst | `npm run stress:top-200` | 200 concurrent updates | `stress-top200-` | 1-200 |
@@ -125,6 +126,9 @@ npm run stress:one-piece -- --delay-ms 100
 # All services running: establish the healthy API baseline
 # Longer baseline durations are available, up to 30 seconds (default is 5s)
 npm run test:baseline -- --duration-seconds 5
+
+# Run the second healthy baseline against its separate anime set
+npm run test:baseline-2 -- --duration-seconds 5
 
 # Broker outage: keep steady incoming traffic, not a client-side burst
 docker compose stop rabbitmq

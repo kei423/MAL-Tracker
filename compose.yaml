@@ -133,6 +133,23 @@ services:
       timeout: 3s
       retries: 20
 
+  # A logical dump on the host survives removal of Compose volumes.
+  db-backup:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: tracker
+      PGDATABASE: tracker
+      PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - ./backups:/backups
+      - ./db/ha/backup.sh:/opt/backup.sh:ro
+    entrypoint: ["/bin/sh", "/opt/backup.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
   pg1:
     build:
       context: .
@@ -147,8 +164,10 @@ services:
       PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       PATRONI_SUPERUSER_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       PATRONI_REPLICATION_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_AUTO_RESTORE: ${DB_AUTO_RESTORE:-false}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./backups:/backups:ro
     depends_on:
       etcd-1:
         condition: service_healthy
@@ -177,8 +196,10 @@ services:
       PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       PATRONI_SUPERUSER_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       PATRONI_REPLICATION_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_AUTO_RESTORE: ${DB_AUTO_RESTORE:-false}
     volumes:
       - postgres_replica_1_data:/var/lib/postgresql/data
+      - ./backups:/backups:ro
     depends_on:
       etcd-1:
         condition: service_healthy
@@ -209,8 +230,10 @@ services:
       PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       PATRONI_SUPERUSER_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       PATRONI_REPLICATION_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_AUTO_RESTORE: ${DB_AUTO_RESTORE:-false}
     volumes:
       - postgres_replica_2_data:/var/lib/postgresql/data
+      - ./backups:/backups:ro
     depends_on:
       etcd-1:
         condition: service_healthy

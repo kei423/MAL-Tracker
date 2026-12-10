@@ -82,8 +82,10 @@ This is container/process redundancy on a single Docker host. The Docker
 host, `db` proxy, API load balancer, and RabbitMQ remain single points of
 failure. Host-level availability needs separate machines, independent
 storage, and redundant client routing. Replication also propagates accidental
-deletes: maintain separate, regularly refreshed backups. The migration copy
-is a one-time recovery point, not a recurring backup.
+deletes: `db-backup` writes hourly logical dumps to the host `backups/`
+directory. On a fresh cluster, `DB_AUTO_RESTORE=true` restores the latest dump
+before Patroni becomes ready. See the root README for recovery details. The
+migration copy is a one-time recovery point, not a recurring backup.
 
 References: [Patroni migration](https://patroni.readthedocs.io/en/latest/existing_data.html)
 and [replication modes](https://patroni.readthedocs.io/en/latest/replication_modes.html).

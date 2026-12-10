@@ -42,6 +42,12 @@ docker compose up -d --build --wait
 docker compose restart tracker
 docker compose restart
 
+# Test with one API instance directly on localhost:3000 (stops API HAProxy)
+npm run api:single
+
+# Restore three API instances and the load balancer
+npm run api:balanced
+
 # Stop RabbitMQ without stopping the API, database, or other containers
 docker compose stop rabbitmq
 
@@ -55,10 +61,78 @@ docker compose logs --tail 50 alloy loki grafana
 # Stop services, preserving data
 docker compose down
 
-# Stop and permanently erase database, queue, dashboard, and saved log data
+# Stop and erase Compose volumes (host backups/ remains available)
 # Use only for a complete local reset.
 docker compose down --volumes
 ```
+
+### Database backups and recovery
+
+The `db-backup` container saves a PostgreSQL dump when it starts and one hour
+after each successful dump in `backups/` on the host. Check `docker compose logs db-backup`
+and confirm a `tracker-*.dump` file exists. The directory is excluded from Git
+and survives `docker compose down --volumes`; keep a copy outside this computer
+if you need protection from disk failure. Dumps contain user and progress data.
+Keep the same `MAL_TOKEN_KEY` in `.env` to use restored MAL credentials.
+
+For a normal stop, use `docker compose down` followed by
+`docker compose up -d --build --wait`. Named volumes retain the database, so
+there is no need to restore a dump. To enable automatic recovery when Patroni
+bootstraps a **new cluster**, add `DB_AUTO_RESTORE=true` to `.env` and rebuild
+the PostgreSQL image with `docker compose up -d --build --wait`. On a new
+cluster, the bootstrap hook selects the newest completed dump, restores it
+before the database becomes healthy, and then replicas copy the restored
+primary. A missing, invalid, or failed restore stops bootstrap instead of
+serving an empty database. Check `docker compose logs pg1 pg2 pg3` for the restore result.
+Without this setting, new clusters initialize empty as before.
+
+This only runs when Patroni bootstraps a new cluster (including after all
+PostgreSQL and etcd volumes are removed). A stopped database with intact
+volumes restarts from those volumes; a lost primary with healthy standbys
+recovers through replication. If PostgreSQL volumes are lost but old etcd
+cluster state survives, Patroni cannot bootstrap a new cluster automatically;
+recover that state as a separate operation. Backup recovery returns data as of
+the dump timestamp, so requests committed after the dump can be lost.
+
+To test automatic recovery without touching the live database, run this from
+the repository directory in PowerShell while the stack is running:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/test-backup-recovery.ps1
+```
+
+The script creates a fresh backup, restores it to a disposable Compose project,
+writes a test row after the backup, deletes only that project's volumes, and
+times automatic recovery. It prints the restore time, restored row counts,
+whether the data matched, and the one test write lost since the backup. It
+cleans up the disposable cluster afterward. The timer includes cluster startup
+until the database proxy is healthy; it does not measure API request retries.
+
+For an explicit manual restore into a new database instead, leave
+`DB_AUTO_RESTORE` unset, stop host publisher and worker processes, and run:
+
+```powershell
+# Pick a completed backup from the host directory.
+Get-ChildItem backups\tracker-*.dump | Sort-Object LastWriteTime -Descending
+
+# Start only the database cluster and its dependencies (with DB_AUTO_RESTORE disabled).
+docker compose up -d --wait db
+
+# Substitute the filename selected above (the file stays in backups/).
+docker compose run --rm --no-deps --entrypoint pg_restore db-backup --clean --if-exists --exit-on-error --no-owner --no-privileges -d tracker /backups/tracker-YYYYMMDDTHHMMSSZ.dump
+
+# Start the rest of the stack after the restore succeeds.
+docker compose up -d --build --wait
+```
+
+Restore replaces the current database objects; use it only when you intend to
+replace the database with the selected recovery point. Stop host workers and
+API containers before restoring into an existing running stack. A dump is a
+point-in-time copy: changes made after its timestamp cannot be recovered from
+that dump. The RabbitMQ queue is stored separately; the database's pending jobs
+can be republished when the host publisher starts again.
+
+Run `api:single` after the stack is started. It keeps the database, queue, and dashboard running, and preserves the API address used by the extension and test scripts. Run `api:balanced` before the load-balancer and three-replica smoke tests.
 
 ### Test a RabbitMQ outage
 
@@ -186,7 +260,7 @@ Load the repository folder as an unpacked extension in Chrome/Edge at `chrome://
 
 ## Reset all local data
 
-**This permanently deletes local database users/tokens/progress, queued jobs, Grafana settings, and retained logs. Your online MAL list is unchanged.** Stop host workers with **Ctrl+C** and close streaming tabs before resetting. 
+**This deletes local database users/tokens/progress, queued jobs, Grafana settings, and retained logs from Compose volumes. The host `backups/` directory remains available for recovery. Your online MAL list is unchanged.** Stop host workers with **Ctrl+C** and close streaming tabs before resetting. Set `DB_AUTO_RESTORE=false` in `.env` if you want this reset to create an empty database.
 
 ```powershell
 docker compose down --volumes

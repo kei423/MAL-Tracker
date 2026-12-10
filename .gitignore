@@ -9,3 +9,6 @@ dist/
 
 # Account most recently connected by the local OAuth helper
 .mal-tracker/
+
+# Local database backups (contain account and progress data)
+backups/

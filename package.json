@@ -8,6 +8,8 @@
     "dev": "tsx watch src/tracker.ts",
     "build": "tsc",
     "start": "node dist/tracker.js",
+    "api:single": "node scripts/api-mode.mjs single",
+    "api:balanced": "node scripts/api-mode.mjs balanced",
     "queue:publish": "tsx src/publisher.ts",
     "queue:start": "node dist/publisher.js",
     "test:queue": "npm run build && node --test tests/rabbitmq.integration.test.mjs",

@@ -1,0 +1,5 @@
+# Run with -p mal-restore-drill so all database/etcd volumes are disposable.
+# The main stack already owns localhost:5433.
+services:
+  db:
+    ports: !reset []

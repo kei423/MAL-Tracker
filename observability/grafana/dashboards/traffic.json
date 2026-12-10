@@ -52,7 +52,7 @@
           "text": "",
           "value": ""
         },
-        "description": "Paste the X-Request-ID response header to correlate logs."
+        "description": "Paste a baseline-, outage-, or stress-top100- run prefix to filter API metrics and logs. PostgreSQL node metrics and background replay are not filtered."
       }
     ]
   },
@@ -75,7 +75,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | health_check=~\"$health\" | event=\"http.request\" [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.request\" [$__range])) or vector(0)",
           "legendFormat": "Tracker 1 · requests",
           "datasource": {
             "type": "loki",
@@ -126,7 +126,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | health_check=~\"$health\" | event=\"http.response\" | status >= 400 [$__range])) or vector(0)) / sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__range])))",
+          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" | status >= 400 [$__range])) or vector(0)) / sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__range])))",
           "legendFormat": "Tracker 1 · error rate",
           "datasource": {
             "type": "loki",
@@ -177,7 +177,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "quantile_over_time(0.50, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
+          "expr": "quantile_over_time(0.50, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
           "legendFormat": "Tracker 1 · p50 latency",
           "datasource": {
             "type": "loki",
@@ -228,7 +228,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "quantile_over_time(0.99, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
+          "expr": "quantile_over_time(0.99, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-1\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
           "legendFormat": "Tracker 1 · p99 latency",
           "datasource": {
             "type": "loki",
@@ -279,7 +279,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | health_check=~\"$health\" | event=\"http.request\" [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.request\" [$__range])) or vector(0)",
           "legendFormat": "Tracker 2 · requests",
           "datasource": {
             "type": "loki",
@@ -330,7 +330,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | health_check=~\"$health\" | event=\"http.response\" | status >= 400 [$__range])) or vector(0)) / sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__range])))",
+          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" | status >= 400 [$__range])) or vector(0)) / sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__range])))",
           "legendFormat": "Tracker 2 · error rate",
           "datasource": {
             "type": "loki",
@@ -381,7 +381,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "quantile_over_time(0.50, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
+          "expr": "quantile_over_time(0.50, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
           "legendFormat": "Tracker 2 · p50 latency",
           "datasource": {
             "type": "loki",
@@ -432,7 +432,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "quantile_over_time(0.99, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
+          "expr": "quantile_over_time(0.99, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-2\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
           "legendFormat": "Tracker 2 · p99 latency",
           "datasource": {
             "type": "loki",
@@ -483,7 +483,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | health_check=~\"$health\" | event=\"http.request\" [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.request\" [$__range])) or vector(0)",
           "legendFormat": "Tracker 3 · requests",
           "datasource": {
             "type": "loki",
@@ -534,7 +534,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | health_check=~\"$health\" | event=\"http.response\" | status >= 400 [$__range])) or vector(0)) / sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__range])))",
+          "expr": "100 * ((sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" | status >= 400 [$__range])) or vector(0)) / sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__range])))",
           "legendFormat": "Tracker 3 · error rate",
           "datasource": {
             "type": "loki",
@@ -585,7 +585,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "quantile_over_time(0.50, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
+          "expr": "quantile_over_time(0.50, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
           "legendFormat": "Tracker 3 · p50 latency",
           "datasource": {
             "type": "loki",
@@ -636,7 +636,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "quantile_over_time(0.99, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
+          "expr": "quantile_over_time(0.99, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*-tracker-3\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__range]) by (replica)",
           "legendFormat": "Tracker 3 · p99 latency",
           "datasource": {
             "type": "loki",
@@ -1315,7 +1315,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.request\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.request\" [$__range]))",
           "legendFormat": "Incoming",
           "datasource": {
             "type": "loki",
@@ -1364,7 +1364,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" [$__range]))",
           "legendFormat": "Responses",
           "datasource": {
             "type": "loki",
@@ -1413,7 +1413,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" | status >= 400 [$__range]))",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" | status >= 400 [$__range]))",
           "legendFormat": "Errors",
           "datasource": {
             "type": "loki",
@@ -1479,7 +1479,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | event=\"http.client\" | activity=\"name_check\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | event=\"http.client\" | activity=\"name_check\" [$__range]))",
           "legendFormat": "Name checks",
           "datasource": {
             "type": "loki",
@@ -1528,7 +1528,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | event=\"amqp.publish\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | event=\"amqp.publish\" [$__range]))",
           "legendFormat": "RabbitMQ publish attempts",
           "datasource": {
             "type": "loki",
@@ -1577,7 +1577,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=\"false\" | event=\"db.query\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=\"false\" | event=\"db.query\" [$__range]))",
           "legendFormat": "Database queries",
           "datasource": {
             "type": "loki",
@@ -1626,7 +1626,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=\"false\" | event=\"db.query\" | outcome=\"error\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=\"false\" | event=\"db.query\" | outcome=\"error\" [$__range]))",
           "legendFormat": "Database errors",
           "datasource": {
             "type": "loki",
@@ -1675,7 +1675,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (replica) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.request\" [$__interval]))",
+          "expr": "sum by (replica) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.request\" [$__interval]))",
           "legendFormat": "{{replica}} incoming",
           "datasource": {
             "type": "loki",
@@ -1685,7 +1685,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum by (replica) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__interval]))",
+          "expr": "sum by (replica) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" [$__interval]))",
           "legendFormat": "{{replica}} responses",
           "datasource": {
             "type": "loki",
@@ -1732,7 +1732,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "quantile_over_time(0.50, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__interval]) by (replica)",
+          "expr": "quantile_over_time(0.50, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__interval]) by (replica)",
           "legendFormat": "{{replica}} p50",
           "datasource": {
             "type": "loki",
@@ -1742,7 +1742,7 @@
         },
         {
           "refId": "B",
-          "expr": "quantile_over_time(0.95, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__interval]) by (replica)",
+          "expr": "quantile_over_time(0.95, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__interval]) by (replica)",
           "legendFormat": "{{replica}} p95",
           "datasource": {
             "type": "loki",
@@ -1752,7 +1752,7 @@
         },
         {
           "refId": "C",
-          "expr": "quantile_over_time(0.99, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__interval]) by (replica)",
+          "expr": "quantile_over_time(0.99, {job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" | unwrap duration_ms | __error__=\"\" [$__interval]) by (replica)",
           "legendFormat": "{{replica}} p99",
           "datasource": {
             "type": "loki",
@@ -1799,7 +1799,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (status) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" [$__interval]))",
+          "expr": "sum by (status) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" [$__interval]))",
           "legendFormat": "HTTP {{status}}",
           "datasource": {
             "type": "loki",
@@ -1846,7 +1846,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (replica) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=~\"$health\" | event=\"http.response\" | unwrap response_bytes | __error__=\"\" [$__interval]))",
+          "expr": "sum by (replica) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=~\"$health\" | event=\"http.response\" | unwrap response_bytes | __error__=\"\" [$__interval]))",
           "legendFormat": "{{replica}}",
           "datasource": {
             "type": "loki",
@@ -1893,7 +1893,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (replica, outcome) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | event=\"http.client\" | activity=\"name_check\" [$__interval]))",
+          "expr": "sum by (replica, outcome) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | event=\"http.client\" | activity=\"name_check\" [$__interval]))",
           "legendFormat": "{{replica}} · {{outcome}}",
           "datasource": {
             "type": "loki",
@@ -1940,7 +1940,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (replica, outcome) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | event=\"amqp.publish\" [$__interval]))",
+          "expr": "sum by (replica, outcome) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | event=\"amqp.publish\" [$__interval]))",
           "legendFormat": "{{replica}} · {{outcome}}",
           "datasource": {
             "type": "loki",
@@ -1987,7 +1987,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (replica, outcome) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | health_check=\"false\" | event=\"db.query\" [$__interval]))",
+          "expr": "sum by (replica, outcome) (rate({job=\"mal-tracker\",service=\"tracker\",replica=~\".*\"} | json | request_id=~\".*${request_id:regex}.*\" | health_check=\"false\" | event=\"db.query\" [$__interval]))",
           "legendFormat": "{{replica}} · {{outcome}}",
           "datasource": {
             "type": "loki",

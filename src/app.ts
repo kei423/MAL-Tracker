@@ -42,7 +42,7 @@ export function createApp(pool: Pool, mal = new MalClient(), fetcher: Fetch = fe
             res.status(400).json({ error: "Invalid OAuth callback parameters" }); return;
         }
         try {
-            const account = await connectMalAccount(pool, code, verifier, redirectUri, fetcher);
+            const account = await connectMalAccount(pool, code, verifier, redirectUri, fetcher, mal.limiter);
             res.json({ success: true, ...account });
         } catch (error) {
             res.status(502).json({ error: error instanceof MalError ? error.message : "Could not save MAL authorization" });

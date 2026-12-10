@@ -13,6 +13,9 @@ import { publishNextJob } from "../dist/outbox.js";
 import { consumeSyncQueue } from "../dist/consumer.js";
 import { API_BASE, TrackerBridge, parseEpisode, isSupportedUrl, exactAnimeMatches } from "../extension/tracker.js";
 
+// Simulated MAL requests bypass real pacing; distributed pacing has its own tests.
+const unpaced = { run: send => send() };
+
 const sourceUrl = "https://anikototv.bz/watch/streaming-show/ep-1";
 const contentSource = await readFile(new URL("../content.js", import.meta.url), "utf8");
 const until = async (check) => {
@@ -109,6 +112,13 @@ test("extension -> Tracker API -> RabbitMQ -> MAL (simulated MAL only)", { timeo
     if (path === "/v2/users/@me") return Response.json({ id: 1001 });
     if (path === "/v2/users/@me/animelist") return Response.json({ data: [{ node: anime, list_status: { status: "watching", num_episodes_watched: malEpisode } }], paging: {} });
     if (path === "/v2/anime") { malSearches++; return Response.json({ data: searchNodes.map((node) => ({ node })) }); }
+    if (path === "/v2/anime/ranking") {
+      assert.equal(new URL(url).searchParams.get("ranking_type"), "all");
+      assert.equal(new URL(url).searchParams.get("limit"), "100");
+      return Response.json({ data: Array.from({ length: 100 }, (_, index) => ({
+        node: { ...anime, id: index + 1, title: `Ranked Show ${index + 1}` }, ranking: { rank: index + 1 },
+      })) });
+    }
     if (path === "/v2/anime/5114") return Response.json(anime);
     if (path === "/v2/anime/999") return Response.json({ ...anime, id: 999, title: "Other Season" });
     if (path === "/v2/anime/5114/my_list_status") {
@@ -119,7 +129,7 @@ test("extension -> Tracker API -> RabbitMQ -> MAL (simulated MAL only)", { timeo
     }
     return Response.json({ error: "not_found" }, { status: 404 });
   };
-  const mal = new MalClient(fakeMalFetch);
+  const mal = new MalClient(fakeMalFetch, unpaced);
   function apiFetch(url, init) {
     assert.equal(this, globalThis, "Chrome native fetch must be called with the worker global as receiver");
     apiRequests++;
@@ -156,7 +166,7 @@ test("extension -> Tracker API -> RabbitMQ -> MAL (simulated MAL only)", { timeo
     await db.query("TRUNCATE transactions, sync_jobs, progress, mal_list_entries, mal_accounts, users, anime RESTART IDENTITY");
     storage.data = {}; apiOffline = false; brokerAvailable = true; apiRequests = 0; malWrites = 0; malEpisode = 0;
     searchNodes = [anime]; malSearches = 0;
-    userId = (await connectMalAccount(db, "code", "verifier", undefined, fakeMalFetch)).userId;
+    userId = (await connectMalAccount(db, "code", "verifier", undefined, fakeMalFetch, unpaced)).userId;
     await run();
   });
   try {
@@ -169,6 +179,18 @@ test("extension -> Tracker API -> RabbitMQ -> MAL (simulated MAL only)", { timeo
     base = `http://127.0.0.1:${server.address().port}`;
     globalThis.chrome = fakeChrome; globalThis.fetch = apiFetch;
     await import(`../background.js?test=${randomUUID()}`);
+
+    await scenario("ranking lookup returns 100 validated entries through the MAL client without creating progress", async () => {
+      await authorize();
+      const response = await originalFetch(`${base}/api/extension/anime/ranking?userId=${userId}`);
+      assert.equal(response.status, 200);
+      const { data } = await response.json();
+      assert.equal(data.length, 100);
+      assert.equal(data[0].node.title, "Ranked Show 1");
+      assert.equal(data[99].node.id, 100);
+      assert.equal(await countJobs(), 0);
+      assert.equal(malWrites, 0);
+    });
 
     await scenario("a captured 90% episode reaches MAL and history exactly once", async () => {
       const page = contentHarness((message) => send(message, videoSender));

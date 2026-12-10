@@ -17,6 +17,7 @@ const purposes: [RegExp, string][] = [
     [/^UPDATE sync_jobs SET published_at = NULL.*state = 'pending'/i, "Requeue unfinished jobs after broker reconnect"],
     [/^UPDATE sync_jobs SET published_at = NULL/i, "Reschedule an early sync job delivery"],
     [/^UPDATE sync_jobs SET published_at = now\(/i, "Record sync job publication"],
+    [/^UPDATE sync_jobs SET state = 'superseded'.*Cancelled by anime list clear command/i, "Cancel queued updates before clearing anime list"],
     [/^UPDATE sync_jobs SET state = 'superseded'.*Superseded by MAL list import/i, "Supersede outdated jobs before MAL list merge"],
     [/^UPDATE sync_jobs SET state = 'superseded'/i, "Discard job superseded by newer progress"],
     [/^UPDATE sync_jobs SET state = 'synced'/i, "Record successful MAL progress sync"],
@@ -39,6 +40,10 @@ const purposes: [RegExp, string][] = [
     [/^INSERT INTO progress\b.*IS DISTINCT FROM/i, "Merge changed progress from MAL list"],
     [/^INSERT INTO progress\b/i, "Save watched episode progress"],
     [/^INSERT INTO sync_jobs\b/i, "Create outgoing MAL sync job"],
+    [/^DELETE FROM mal_list_entries\b.*AND mal_anime_id/i, "Remove deleted anime from local list cache"],
+    [/^DELETE FROM progress\b.*AND mal_anime_id/i, "Remove local progress for deleted anime"],
+    [/^DELETE FROM mal_list_entries WHERE user_id = \$1$/i, "Clear account anime list cache"],
+    [/^DELETE FROM progress WHERE user_id = \$1$/i, "Clear account watched progress"],
     [/^DELETE FROM mal_list_entries\b/i, "Remove entries missing from MAL list"],
     [/^DELETE FROM progress\b/i, "Remove progress missing from MAL list"],
 ];

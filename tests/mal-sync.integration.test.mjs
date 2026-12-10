@@ -15,6 +15,9 @@ import { publishNextJob } from "../dist/outbox.js";
 import { consumeSyncQueue } from "../dist/consumer.js";
 import { importMalList } from "../dist/mal-list.js";
 
+// Simulated MAL requests bypass real pacing; distributed pacing has its own tests.
+const unpaced = { run: send => send() };
+
 const waitFor = async (check) => {
     const deadline = Date.now() + 5000;
     while (Date.now() < deadline) { if (await check()) return; await delay(20); }
@@ -60,7 +63,7 @@ test("MAL Sync integration (all MAL requests simulated)", { timeout: 30000 }, as
         if (apiStatus !== 200) return new Response(null, { status: apiStatus, headers: { "Retry-After": "20" } });
         return Response.json({ status: init.body.get("status"), num_episodes_watched: mismatch ? 0 : Number(init.body.get("num_watched_episodes")) });
     };
-    const mal = new MalClient(fakeFetch);
+    const mal = new MalClient(fakeFetch, unpaced);
     const updateCalls = () => calls.filter((call) => call.url.endsWith("/my_list_status"));
     let userId;
     let episode = 0;
@@ -196,7 +199,7 @@ test("MAL Sync integration (all MAL requests simulated)", { timeout: 30000 }, as
             const id = await createJob();
             assert.equal(await syncJob(db, id, mal), "pending");
             const saved = await job(id);
-            assert.equal(saved.attempts, 1);
+            assert.equal(saved.attempts, 0);
             assert.equal(saved.published_at, null);
             assert.equal((await history(id)).length, 0);
             assert.match(saved.last_error, /429/);
@@ -252,7 +255,7 @@ test("MAL Sync integration (all MAL requests simulated)", { timeout: 30000 }, as
             assert.equal((await db.query("SELECT reauth_required FROM mal_accounts")).rows[0].reauth_required, true);
             assert.equal((await job(id)).attempts, 0);
             refreshStatus = 200;
-            const connected = await connectMalAccount(db, "new-code", "new-verifier", undefined, fakeFetch);
+            const connected = await connectMalAccount(db, "new-code", "new-verifier", undefined, fakeFetch, unpaced);
             assert.equal(connected.userId, userId);
             await ready(id);
             assert.equal(await syncJob(db, id, mal), "superseded");

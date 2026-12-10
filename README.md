@@ -42,6 +42,12 @@ docker compose up -d --build --wait
 docker compose restart tracker
 docker compose restart
 
+# Test with one API instance directly on localhost:3000 (stops API HAProxy)
+npm run api:single
+
+# Restore three API instances and the load balancer
+npm run api:balanced
+
 # Stop RabbitMQ without stopping the API, database, or other containers
 docker compose stop rabbitmq
 
@@ -59,6 +65,8 @@ docker compose down
 # Use only for a complete local reset.
 docker compose down --volumes
 ```
+
+Run `api:single` after the stack is started. It keeps the database, queue, and dashboard running, and preserves the API address used by the extension and test scripts. Run `api:balanced` before the load-balancer and three-replica smoke tests.
 
 ### Test a RabbitMQ outage
 

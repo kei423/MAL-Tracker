@@ -19,7 +19,7 @@ docker compose up -d --build --wait
 npm run queue:publish
 npm run sync:worker
 
-# Optional: connect a MAL account
+# Connect a MAL account
 npm run mal:connect
 
 # Check containers and API health

@@ -22,6 +22,9 @@ npm run sync:worker
 # Connect a MAL account
 npm run mal:connect
 
+# Optional: create a local mock user with progress for 10 random top-200 anime
+npm run db:seed:dev
+
 # Check containers and API health
 docker compose ps
 Invoke-RestMethod http://localhost:3000/api/db/health
@@ -31,6 +34,8 @@ docker compose exec pg1 psql -h db -U tracker -d tracker
 ```
 
 Open the API traffic [dashboard](http://localhost:3001/d/tracker-traffic/api-traffic). The API remains at `http://localhost:3000`; RabbitMQ management is at `http://localhost:15672`.
+
+The development seed uses `MAL_CLIENT_ID` to fetch the current ranking and prints the mock user's local ID. It saves local progress only; use `mal:connect` to test the extension or MAL sync with a real account. Do not run the seed against a live database.
 
 ## Run and restart commands
 
@@ -58,8 +63,9 @@ docker compose up -d --no-deps --wait rabbitmq
 docker compose logs -f tracker load-balancer
 docker compose logs --tail 50 alloy loki grafana
 
-# Stop services, preserving data
-docker compose down
+# After pressing Ctrl+C in the publisher and sync worker terminals,
+# stop Compose services gracefully, preserving data
+npm run shutdown
 
 # Stop and erase Compose volumes (host backups/ remains available)
 # Use only for a complete local reset.
